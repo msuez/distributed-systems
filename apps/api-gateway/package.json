@@ -1,0 +1,27 @@
+{
+  "name": "api-gateway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@connectrpc/connect": "2.4.2",
+    "@ds/contracts": "workspace:*",
+    "@ds/rpc": "workspace:*",
+    "express": "5.3.0",
+    "express-openapi-validator": "5.9.0",
+    "pino": "10.4.0",
+    "swagger-ui-express": "5.0.1",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/supertest": "^7",
+    "@types/swagger-ui-express": "^4",
+    "supertest": "7.3.2"
+  }
+}
