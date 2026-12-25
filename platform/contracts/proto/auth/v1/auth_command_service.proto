@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "distributed-systems/platform/libs/go/gen/auth/v1;authv1";
+
+// AuthCommandService lists the commands auth-service consumes: the replies of the signup saga.
+//
+// Commands are asynchronous: they travel on RabbitMQ, not gRPC, and the request is the message body.
+// Every response is empty and never sent. Delivery is at least once, so a repeated or late command
+// changes nothing. See asyncapi/commands.yaml for queues and message properties.
+service AuthCommandService {
+  // ContactCreated activates a pending user. Command key: auth:contact-created.
+  rpc ContactCreated(ContactCreatedRequest) returns (ContactCreatedResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // ContactRejected rejects a pending user, which frees the email.
+  // Command key: auth:contact-rejected.
+  rpc ContactRejected(ContactRejectedRequest) returns (ContactRejectedResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message ContactCreatedRequest {
+  string user_id = 1;
+}
+
+message ContactCreatedResponse {}
+
+message ContactRejectedRequest {
+  string user_id = 1;
+  ContactRejectionReason reason = 2;
+}
+
+message ContactRejectedResponse {}
+
+enum ContactRejectionReason {
+  CONTACT_REJECTION_REASON_UNSPECIFIED = 0;
+  // The email domain can never exist.
+  CONTACT_REJECTION_REASON_UNDELIVERABLE_EMAIL = 1;
+  // The contact was deleted before it could be created.
+  CONTACT_REJECTION_REASON_CONTACT_DELETED = 2;
+}

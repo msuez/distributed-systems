@@ -1,0 +1,305 @@
+asyncapi: 3.0.0
+info:
+  title: Commands
+  version: 1.0.0
+  description: |
+    Asynchronous commands between services on RabbitMQ. The message schemas are the protobuf files in
+    ../proto, which are the source of truth; the command registries map each key to its message.
+
+    Routing: everything is published to the default exchange with the queue name as routing key.
+    Each queue is declared with exactly the arguments in x-queue-arguments and no others. A consumer
+    declares the queues of its own service and a publisher those of each service it sends to, so
+    services can start in any order.
+
+    Publishing: mandatory, with publisher confirms. A returned, nacked or unconfirmed (3 s) message
+    is an error. The publisher does not retry: its caller does.
+
+    Consuming: manual ack, prefetch 10, at most 10 handlers at once, 10 s per handler.
+    - Success: ack.
+    - Not processable (missing or invalid message_id, unknown type, undecodable body): published to
+      S.commands.dead.
+    - Any other failure: the same message is published to the next retry queue (1s, 5s, 30s) with
+      expiration set to that delay +-20% and the header x-attempt ("1" to "3"). After the third it
+      goes to S.commands.dead. Exception: notification:delete-contact undoes a failed registration, so
+      it keeps going through the 30s queue, with x-attempt "3", until it succeeds.
+    The original is acked only after the republish is confirmed. Delivery is at least once, so every
+    consumer is idempotent. Logs carry type, message_id and attempt, never bodies, emails or names.
+defaultContentType: application/protobuf
+servers:
+  cluster:
+    host: rabbitmq.data.svc.cluster.local:5672
+    protocol: amqp
+    protocolVersion: 0-9-1
+channels:
+  authCommands:
+    address: auth.commands
+    summary: Commands auth-service consumes.
+    messages:
+      ContactCreated: { $ref: "#/components/messages/ContactCreated" }
+      ContactRejected: { $ref: "#/components/messages/ContactRejected" }
+    bindings:
+      amqp:
+        is: queue
+        queue: { name: auth.commands, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: auth.commands.dead
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  authRetry1s:
+    address: auth.commands.retry.1s
+    summary: Holds a failed command for about 1s, then returns it to auth.commands. No consumer.
+    messages:
+      ContactCreated: { $ref: "#/components/messages/ContactCreated" }
+      ContactRejected: { $ref: "#/components/messages/ContactRejected" }
+    bindings:
+      amqp:
+        is: queue
+        queue: { name: auth.commands.retry.1s, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: auth.commands
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  authRetry5s:
+    address: auth.commands.retry.5s
+    summary: Holds a failed command for about 5s, then returns it to auth.commands. No consumer.
+    messages:
+      ContactCreated: { $ref: "#/components/messages/ContactCreated" }
+      ContactRejected: { $ref: "#/components/messages/ContactRejected" }
+    bindings:
+      amqp:
+        is: queue
+        queue: { name: auth.commands.retry.5s, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: auth.commands
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  authRetry30s:
+    address: auth.commands.retry.30s
+    summary: Holds a failed command for about 30s, then returns it to auth.commands. No consumer.
+    messages:
+      ContactCreated: { $ref: "#/components/messages/ContactCreated" }
+      ContactRejected: { $ref: "#/components/messages/ContactRejected" }
+    bindings:
+      amqp:
+        is: queue
+        queue: { name: auth.commands.retry.30s, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: auth.commands
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  authDead:
+    address: auth.commands.dead
+    summary: Commands that could not be processed. No consumer.
+    messages:
+      ContactCreated: { $ref: "#/components/messages/ContactCreated" }
+      ContactRejected: { $ref: "#/components/messages/ContactRejected" }
+    bindings:
+      amqp:
+        is: queue
+        queue: { name: auth.commands.dead, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-message-ttl: 604800000 # 7 days: these messages can carry personal data
+  notificationCommands:
+    address: notification.commands
+    summary: Commands notification-service consumes.
+    messages:
+      CreateContact: { $ref: "#/components/messages/CreateContact" }
+      DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+    bindings:
+      amqp:
+        is: queue
+        queue: { name: notification.commands, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: notification.commands.dead
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  notificationRetry1s:
+    address: notification.commands.retry.1s
+    summary: Holds a failed command for about 1s, then returns it to notification.commands. No consumer.
+    messages:
+      CreateContact: { $ref: "#/components/messages/CreateContact" }
+      DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          {
+            name: notification.commands.retry.1s,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+          }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: notification.commands
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  notificationRetry5s:
+    address: notification.commands.retry.5s
+    summary: Holds a failed command for about 5s, then returns it to notification.commands. No consumer.
+    messages:
+      CreateContact: { $ref: "#/components/messages/CreateContact" }
+      DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          {
+            name: notification.commands.retry.5s,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+          }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: notification.commands
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  notificationRetry30s:
+    address: notification.commands.retry.30s
+    summary: Holds a failed command for about 30s, then returns it to notification.commands. No consumer.
+    messages:
+      CreateContact: { $ref: "#/components/messages/CreateContact" }
+      DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          {
+            name: notification.commands.retry.30s,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+          }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-dead-letter-exchange: ""
+      x-dead-letter-routing-key: notification.commands
+      x-dead-letter-strategy: at-least-once
+      x-overflow: reject-publish
+  notificationDead:
+    address: notification.commands.dead
+    summary: Commands that could not be processed. No consumer.
+    messages:
+      CreateContact: { $ref: "#/components/messages/CreateContact" }
+      DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          { name: notification.commands.dead, durable: true, exclusive: false, autoDelete: false }
+        bindingVersion: 0.3.0
+    x-queue-arguments:
+      x-queue-type: quorum
+      x-message-ttl: 604800000 # 7 days: these messages can carry personal data
+operations:
+  createContact:
+    action: receive
+    summary: notification-service registers a contact and answers auth-service.
+    channel: { $ref: "#/channels/notificationCommands" }
+    messages: [{ $ref: "#/channels/notificationCommands/messages/CreateContact" }]
+    reply:
+      channel: { $ref: "#/channels/authCommands" }
+      messages:
+        - { $ref: "#/channels/authCommands/messages/ContactCreated" }
+        - { $ref: "#/channels/authCommands/messages/ContactRejected" }
+    bindings: &consume
+      amqp: { ack: true, bindingVersion: 0.3.0 }
+  deleteContact:
+    action: receive
+    summary: notification-service erases a contact. No reply.
+    channel: { $ref: "#/channels/notificationCommands" }
+    messages: [{ $ref: "#/channels/notificationCommands/messages/DeleteContact" }]
+    bindings: *consume
+  contactCreated:
+    action: receive
+    summary: auth-service activates the user.
+    channel: { $ref: "#/channels/authCommands" }
+    messages: [{ $ref: "#/channels/authCommands/messages/ContactCreated" }]
+    bindings: *consume
+  contactRejected:
+    action: receive
+    summary: auth-service rejects the user.
+    channel: { $ref: "#/channels/authCommands" }
+    messages: [{ $ref: "#/channels/authCommands/messages/ContactRejected" }]
+    bindings: *consume
+components:
+  messageTraits:
+    command:
+      description: |
+        AMQP properties: delivery_mode 2, type is the command key, message_id is a UUIDv7 fixed when
+        the message is created and kept on every republish.
+      contentType: application/protobuf
+      headers:
+        type: object
+        properties:
+          traceparent:
+            type: string
+            description: W3C trace context, when there is one.
+          x-attempt:
+            type: string
+            enum: ["1", "2", "3"]
+            description: Set on retries only.
+  messages:
+    CreateContact:
+      name: notification:create-contact
+      traits: [{ $ref: "#/components/messageTraits/command" }]
+      bindings:
+        amqp: { messageType: notification:create-contact, bindingVersion: 0.3.0 }
+      payload:
+        type: string
+        format: binary
+        description: Binary protobuf notification.v1.CreateContactRequest (user_id, name, email).
+      x-protobuf-message: notification.v1.CreateContactRequest
+    DeleteContact:
+      name: notification:delete-contact
+      traits: [{ $ref: "#/components/messageTraits/command" }]
+      bindings:
+        amqp: { messageType: notification:delete-contact, bindingVersion: 0.3.0 }
+      payload:
+        type: string
+        format: binary
+        description: Binary protobuf notification.v1.DeleteContactRequest (user_id).
+      x-protobuf-message: notification.v1.DeleteContactRequest
+    ContactCreated:
+      name: auth:contact-created
+      traits: [{ $ref: "#/components/messageTraits/command" }]
+      bindings:
+        amqp: { messageType: auth:contact-created, bindingVersion: 0.3.0 }
+      payload:
+        type: string
+        format: binary
+        description: Binary protobuf auth.v1.ContactCreatedRequest (user_id).
+      x-protobuf-message: auth.v1.ContactCreatedRequest
+    ContactRejected:
+      name: auth:contact-rejected
+      traits: [{ $ref: "#/components/messageTraits/command" }]
+      bindings:
+        amqp: { messageType: auth:contact-rejected, bindingVersion: 0.3.0 }
+      payload:
+        type: string
+        format: binary
+        description: Binary protobuf auth.v1.ContactRejectedRequest (user_id, reason).
+      x-protobuf-message: auth.v1.ContactRejectedRequest
