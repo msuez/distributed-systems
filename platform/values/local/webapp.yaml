@@ -1,0 +1,19 @@
+image:
+  repository: localhost/webapp
+  tag: "0000000"
+ports:
+  - { name: http, port: 3000 }
+probes:
+  liveness: /healthz
+  readiness: /healthz
+env:
+  PORT: "3000"
+  HOSTNAME: 0.0.0.0
+  API_URL: http://api-gateway:8080
+  # The local ingress serves plain HTTP, where browsers drop Secure cookies.
+  COOKIE_SECURE: "false"
+route:
+  host: app.localhost
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 384Mi }

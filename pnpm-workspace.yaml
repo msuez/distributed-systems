@@ -1,5 +1,7 @@
 packages:
   - apps/api-gateway
+  - apps/webapp
   - platform/libs/ts/*
 allowBuilds:
   "@scarf/scarf": false
+  sharp: false

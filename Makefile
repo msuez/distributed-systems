@@ -2,7 +2,7 @@ COMPOSE := docker compose -f infra/local/compose/compose.yaml
 GO_MODULES := platform/libs/go apps/auth-service
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
 
-.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration dev \
+.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration test-e2e dev \
 	cloud cloud-plan manifests cluster aws-access release cluster-down
 
 help: ## List targets
@@ -43,7 +43,10 @@ test: ## Run unit tests
 test-integration: deps-up migrate ## Run tests against real data stores
 	cd apps/auth-service && go test -race -count=1 -tags=integration ./...
 
-dev: deps-up migrate ## Run the services on this machine
+test-e2e: ## Run the web app's browser tests against a fake gateway
+	pnpm --filter webapp test:e2e
+
+dev: deps-up migrate ## Run the services and the web app on this machine
 	scripts/dev.sh
 
 cloud: ## Recreate the AWS emulator and apply Terraform to it (run by the user)

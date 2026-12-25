@@ -5,9 +5,15 @@ cd "$(dirname "$0")/.."
 trap 'kill $(jobs -p) 2>/dev/null || true; wait' EXIT INT TERM
 
 export IDEMPOTENCY_SECRET="${IDEMPOTENCY_SECRET:-local-only}"
+# A new signing key on every run: tokens from an earlier run stop working.
+JWT_PRIVATE_KEY=$(infra/local/generate-jwt-key.sh)
+export JWT_PRIVATE_KEY
+gateway_port="${PORT:-8088}"
 mkdir -p bin
 (cd apps/auth-service && go build -o ../../bin/auth-service ./cmd/auth-service)
 
 bin/auth-service &
-PORT="${PORT:-8088}" node apps/api-gateway/src/server.ts &
+PORT="$gateway_port" node apps/api-gateway/src/server.ts &
+# The web app is served over plain HTTP here, so its session cookie cannot be Secure.
+PORT=3000 API_URL="http://localhost:$gateway_port" COOKIE_SECURE=false pnpm --filter webapp dev &
 wait

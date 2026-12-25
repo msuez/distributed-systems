@@ -10,7 +10,12 @@ emulated AWS.
 make tools
 make install
 make test-integration
+make dev
 ```
+
+`make dev` starts the data stores, applies the migrations and runs the auth service, the API gateway
+(<http://localhost:8088>) and the web app (<http://localhost:3000>) on this machine. Each run creates a
+new token signing key, so you sign in again after a restart.
 
 ## Run it on Kubernetes
 
@@ -22,9 +27,11 @@ make cluster
 ```
 
 `make cloud` starts the AWS emulator and creates its secrets; `make cluster` creates the kind cluster,
-Gitea and Argo CD, and deploys the services. The API is then at <http://api.localhost:8090/docs>.
+Gitea and Argo CD, and deploys the services. The web app is then at <http://app.localhost:8090> and the
+API at <http://api.localhost:8090/docs>.
 
-- Ship a committed change: `make release`.
+- Ship a committed change: `make release`. If it needs a new secret, run `make cloud` and
+  `make aws-access` first; the cluster picks the secret up within 5 minutes.
 - After running `make cloud` again: `make aws-access`.
 - Remove the cluster and its data: `make cluster-down`.
 

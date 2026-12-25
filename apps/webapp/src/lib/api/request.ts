@@ -1,0 +1,43 @@
+import { type ApiResult, type ProblemCode, problemCodes } from './contract';
+
+const DEFAULT_API_URL = 'http://localhost:8088';
+const TIMEOUT_MS = 5000;
+
+const codeByStatus: Record<number, ProblemCode> = {
+  401: 'unauthenticated',
+  429: 'rate_limited',
+  502: 'service_unavailable',
+  503: 'service_unavailable',
+  504: 'service_unavailable',
+};
+
+const isProblemCode = (value: unknown): value is ProblemCode =>
+  problemCodes.includes(value as ProblemCode);
+
+const failure = async (response: Response): Promise<ApiResult<never>> => {
+  const problem: { code?: unknown } | null = await response.json().catch(() => null);
+  const code = isProblemCode(problem?.code)
+    ? problem.code
+    : (codeByStatus[response.status] ?? 'internal_error');
+  const retryAfter = Number(response.headers.get('Retry-After'));
+  return { ok: false, code, ...(retryAfter > 0 && { retryAfter }) };
+};
+
+export const apiRequest = async <T>(path: string, init?: RequestInit): Promise<ApiResult<T>> => {
+  const base = process.env.API_URL || DEFAULT_API_URL;
+  try {
+    const response = await fetch(`${base}${path}`, {
+      ...init,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return await failure(response);
+    try {
+      return { ok: true, data: (await response.json()) as T };
+    } catch {
+      return { ok: false, code: 'internal_error' };
+    }
+  } catch {
+    return { ok: false, code: 'service_unavailable' };
+  }
+};

@@ -1,4 +1,9 @@
 **/node_modules
+**/.next
+**/*.tsbuildinfo
+**/coverage
+**/playwright-report
+**/test-results
 **/.env*
 **/*.md
 **/*.test.ts

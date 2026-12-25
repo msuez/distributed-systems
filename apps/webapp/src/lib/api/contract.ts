@@ -1,0 +1,32 @@
+// Hand-written mirror of platform/contracts/openapi/gateway.yaml.
+export type UserStatus = 'pending' | 'active' | 'rejected';
+
+export type SignupRequest = { name: string; email: string; password: string };
+export type SignupResponse = { id: string; status: UserStatus };
+export type SigninRequest = { email: string; password: string };
+export type SigninResponse = { accessToken: string; tokenType: 'Bearer'; expiresAt: string };
+
+export type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  status: UserStatus;
+  createdAt: string;
+};
+
+export const problemCodes = [
+  'invalid_request',
+  'already_exists',
+  'request_in_progress',
+  'idempotency_key_reused',
+  'service_unavailable',
+  'internal_error',
+  'not_found',
+  'unauthenticated',
+  'rate_limited',
+] as const;
+
+export type ProblemCode = (typeof problemCodes)[number];
+
+export type ApiResult<T> =
+  { ok: true; data: T } | { ok: false; code: ProblemCode; retryAfter?: number };
