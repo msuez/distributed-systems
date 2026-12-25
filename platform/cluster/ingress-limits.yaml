@@ -2,18 +2,38 @@
 apiVersion: networking.istio.io/v1alpha3
 kind: EnvoyFilter
 metadata:
-  name: ingress-rate-limit
+  name: ingress-limits
   namespace: istio-ingress
 spec:
   workloadSelector:
     labels: { istio: ingress }
   configPatches:
-    - applyTo: HTTP_FILTER
-      match:
+    # A request has ten seconds to arrive whole, and takes a connection to a service only then.
+    # Otherwise a few clients that send slowly could hold every connection.
+    - applyTo: NETWORK_FILTER
+      match: &http
         context: GATEWAY
         listener:
           filterChain:
             filter: { name: envoy.filters.network.http_connection_manager }
+      patch:
+        operation: MERGE
+        value:
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+            request_timeout: 10s
+    - applyTo: HTTP_FILTER
+      match: *http
+      patch:
+        operation: INSERT_BEFORE
+        value:
+          name: envoy.filters.http.buffer
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.http.buffer.v3.Buffer
+            max_request_bytes: 65536
+    # Inserted last, so it runs first.
+    - applyTo: HTTP_FILTER
+      match: *http
       patch:
         operation: INSERT_BEFORE
         value:

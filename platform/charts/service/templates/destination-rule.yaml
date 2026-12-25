@@ -8,10 +8,11 @@ spec:
   host: {{ .Release.Name }}
   trafficPolicy:
     connectionPool:
-      tcp: { maxConnections: {{ .Values.connections.max }}, connectTimeout: 1s }
+      tcp: { maxConnections: 100, connectTimeout: 1s }
       http:
-        http1MaxPendingRequests: {{ .Values.connections.pendingRequests }}
-        http2MaxRequests: {{ .Values.connections.requests }}
+        http1MaxPendingRequests: 100
+        # More than every RPC method may have in flight together (ADR 3), so that none can block another.
+        http2MaxRequests: 1000
     outlierDetection:
       # Only 502, 503 and 504, which say that the pod cannot serve. A 500 is an answer.
       consecutive5xxErrors: 0
