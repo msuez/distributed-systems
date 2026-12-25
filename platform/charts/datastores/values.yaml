@@ -8,3 +8,11 @@ postgres:
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }
+redis:
+  image: redis:8-alpine
+  # Cache size before the oldest keys are evicted. Keep it well under the memory limit, which also
+  # has to hold client buffers and allocator overhead.
+  maxmemory: 64mb
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }

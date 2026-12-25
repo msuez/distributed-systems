@@ -1,6 +1,7 @@
 COMPOSE := docker compose -f infra/local/compose/compose.yaml
 GO_MODULES := platform/libs/go apps/auth-service
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
+export REDIS_URL ?= redis://127.0.0.1:56379/0
 
 .PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration test-e2e dev \
 	cloud cloud-plan manifests cluster aws-access release cluster-down
@@ -41,7 +42,7 @@ test: ## Run unit tests
 	@for m in $(GO_MODULES); do (cd $$m && go test -race ./...) || exit 1; done
 
 test-integration: deps-up migrate ## Run tests against real data stores
-	cd apps/auth-service && go test -race -count=1 -tags=integration ./...
+	@for m in $(GO_MODULES); do (cd $$m && go test -race -count=1 -tags=integration ./...) || exit 1; done
 
 test-e2e: ## Run the web app's browser tests against a fake gateway
 	pnpm --filter webapp test:e2e

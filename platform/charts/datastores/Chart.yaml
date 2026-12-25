@@ -2,4 +2,4 @@ apiVersion: v2
 name: datastores
 description: Single-node data stores for the local cluster. Not meant for production.
 type: application
-version: 0.1.0
+version: 0.2.0
