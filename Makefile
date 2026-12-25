@@ -2,7 +2,7 @@ COMPOSE := docker compose -f infra/local/compose/compose.yaml
 GO_MODULES := platform/libs/go apps/auth-service
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
 
-.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration dev
+.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration dev cloud cloud-plan
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -44,3 +44,11 @@ test-integration: deps-up migrate ## Run tests against real data stores
 
 dev: deps-up migrate ## Run the services on this machine
 	scripts/dev.sh
+
+cloud: ## Recreate the AWS emulator and apply Terraform to it (run by the user)
+	infra/local/generate-secrets.sh
+	infra/local/aws-emulator/run.sh
+	terragrunt run --all --non-interactive --working-dir infra/live/local apply
+
+cloud-plan: ## Plan the emulated AWS resources
+	terragrunt run --all --non-interactive --working-dir infra/live/local plan
