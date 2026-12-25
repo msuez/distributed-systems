@@ -1,0 +1,7 @@
+autoscaling: { enabled: false }
+resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+service:
+  type: NodePort
+  ports:
+    # infra/local/kind/cluster.yaml publishes this node port as localhost:8090.
+    - { name: http2, port: 80, targetPort: 80, nodePort: 30090 }

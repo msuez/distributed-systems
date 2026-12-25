@@ -12,5 +12,21 @@ make install
 make test-integration
 ```
 
+## Run it on Kubernetes
+
+Docker needs 16 GB of memory.
+
+```bash
+make cloud
+make cluster
+```
+
+`make cloud` starts the AWS emulator and creates its secrets; `make cluster` creates the kind cluster,
+Gitea and Argo CD, and deploys the services. The API is then at <http://api.localhost:8090/docs>.
+
+- Ship a committed change: `make release`.
+- After running `make cloud` again: `make aws-access`.
+- Remove the cluster and its data: `make cluster-down`.
+
 Run `make help` for every target. Read [CLAUDE.md](CLAUDE.md) for the layout and rules, and
 [docs/adr](docs/adr) for the decisions behind them.

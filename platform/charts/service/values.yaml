@@ -1,0 +1,36 @@
+# Image built by scripts/release.sh. The tag is the Git commit that last changed the service.
+image:
+  repository: ""
+  tag: ""
+
+replicas: 2
+
+# Container and Service ports. The name selects the protocol Istio uses: http or grpc.
+ports: []
+
+# Name of the port that answers the probes.
+probes:
+  port: http
+  liveness: /healthz
+  readiness: /readyz
+
+# Plain configuration, as environment variables.
+env: {}
+
+# Secrets Manager secret whose keys become environment variables. Empty for none.
+secret: ""
+
+# Runs the "<repository>-migrations" image before each rollout.
+migrations:
+  enabled: false
+  # Key of the secret that holds the database URL.
+  urlKey: ""
+
+# Public host served by the ingress gateway. Empty keeps the service internal.
+route:
+  host: ""
+  port: http
+
+resources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits: { memory: 128Mi }

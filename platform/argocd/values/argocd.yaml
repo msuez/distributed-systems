@@ -1,0 +1,27 @@
+# Installed by infra/local/cluster/argocd.sh. Argo CD does not manage itself.
+configs:
+  params:
+    server.insecure: true # reached only through kubectl port-forward
+  cm:
+    timeout.reconciliation: 30s
+    timeout.reconciliation.jitter: 5s
+    # Lets sync waves wait until each child Application is healthy.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = { status = "Progressing", message = "" }
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        hs.message = obj.status.health.message or ""
+      end
+      return hs
+dex: { enabled: false }
+notifications: { enabled: false }
+controller:
+  resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
+server:
+  resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+repoServer:
+  resources: { requests: { cpu: 25m, memory: 128Mi }, limits: { memory: 512Mi } }
+applicationSet:
+  resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 256Mi } }
+redis:
+  resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }

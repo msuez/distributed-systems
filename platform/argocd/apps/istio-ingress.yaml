@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-ingress
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: platform
+  sources:
+    - repoURL: https://blob.istio.io/istio-release/charts
+      chart: gateway
+      targetRevision: 1.32.2
+      helm:
+        valueFiles: [$values/platform/argocd/values/istio-ingress.yaml]
+    - repoURL: http://gitea:3000/platform/distributed-systems.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-ingress
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    retry: { limit: 10, backoff: { duration: 10s, factor: 2, maxDuration: 2m } }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

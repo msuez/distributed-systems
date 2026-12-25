@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Shared cluster components
+  sourceRepos:
+    - http://gitea:3000/platform/distributed-systems.git
+    - https://blob.istio.io/istio-release/charts
+    - https://charts.external-secrets.io
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: "*" }
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: services
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Application services. They cannot change the cluster.
+  sourceRepos:
+    - http://gitea:3000/platform/distributed-systems.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: apps }
