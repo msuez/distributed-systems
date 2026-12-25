@@ -1,6 +1,6 @@
 image:
   repository: localhost/auth-service
-  tag: "a2f075a6b100"
+  tag: "460257eda333"
 ports:
   - { name: grpc, port: 50051 }
   - { name: http, port: 8081 }

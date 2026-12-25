@@ -1,6 +1,6 @@
 image:
   repository: localhost/api-gateway
-  tag: "a2f075a6b100"
+  tag: "460257eda333"
 ports:
   - { name: http, port: 8080 }
 env:
