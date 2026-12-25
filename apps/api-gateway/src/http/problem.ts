@@ -42,6 +42,8 @@ function fromRpc({ code, rawMessage }: ConnectError): Problem {
   switch (code) {
     case Code.InvalidArgument:
       return problem(400, 'invalid_request', rawMessage);
+    case Code.NotFound:
+      return notFound;
     case Code.AlreadyExists:
       return problem(409, 'already_exists', rawMessage);
     case Code.Aborted:
@@ -52,6 +54,8 @@ function fromRpc({ code, rawMessage }: ConnectError): Problem {
     case Code.DeadlineExceeded:
     case Code.ResourceExhausted:
     case Code.Canceled:
+    // An older auth-service, while a new version rolls out.
+    case Code.Unimplemented:
       return unavailable;
     case Code.Unauthenticated:
       return unauthenticated;
