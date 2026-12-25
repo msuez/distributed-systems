@@ -1,0 +1,7 @@
+go 1.27.5
+
+use (
+	./apps/auth-service
+	./apps/logger-sidecar
+	./platform/libs/go
+)
