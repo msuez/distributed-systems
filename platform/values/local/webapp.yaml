@@ -1,6 +1,6 @@
 image:
   repository: localhost/webapp
-  tag: "b02a86bf977a"
+  tag: "9eb046720c86"
 ports:
   - { name: http, port: 3000 }
 probes:

@@ -1,7 +1,7 @@
 image:
   repository: localhost/notification-service
   # A placeholder until scripts/release.sh records the first build.
-  tag: "f4ac54b3746c"
+  tag: "9eb046720c86"
 ports:
   - { name: http, port: 8080 }
 env:
