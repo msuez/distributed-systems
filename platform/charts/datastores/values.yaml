@@ -16,3 +16,37 @@ redis:
   resources:
     requests: { cpu: 25m, memory: 32Mi }
     limits: { memory: 128Mi }
+rabbitmq:
+  image: rabbitmq:4-alpine
+  # Secrets Manager secret that holds RABBITMQ_DEFAULT_PASS. It applies when the data volume is
+  # first initialized.
+  secret: local/rabbitmq
+  user: ds
+  storage: 1Gi
+  # The watermark blocks publishers well before the container limit kills the broker. The smaller
+  # quorum queue log (default 512 MB) is what keeps memory low under load.
+  config: |
+    vm_memory_high_watermark.absolute = 256MiB
+    raft.wal_max_size_bytes = 67108864
+    disk_free_limit.absolute = 128MB
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 512Mi }
+mysql:
+  image: mysql:8.4
+  # Secrets Manager secret that holds MYSQL_ROOT_PASSWORD and MYSQL_PASSWORD. Both apply when the
+  # data volume is first initialized.
+  secret: local/mysql
+  user: notification
+  database: notification
+  storage: 2Gi
+  # One small database with no replica: no performance schema, binary log or X protocol.
+  args:
+    - --performance-schema=OFF
+    - --skip-log-bin
+    - --mysqlx=OFF
+    - --innodb-buffer-pool-size=64M
+    - --max-connections=50
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }

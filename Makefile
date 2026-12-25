@@ -2,6 +2,7 @@ COMPOSE := docker compose -f infra/local/compose/compose.yaml
 GO_MODULES := platform/libs/go apps/auth-service
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
 export REDIS_URL ?= redis://127.0.0.1:56379/0
+export AMQP_URL ?= amqp://ds:local-only@127.0.0.1:56672
 
 .PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration test-e2e dev \
 	cloud cloud-plan manifests cluster aws-access release cluster-down

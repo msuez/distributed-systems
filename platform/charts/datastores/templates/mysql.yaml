@@ -1,0 +1,120 @@
+{{- with .Values.mysql }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: distributed-systems
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mysql
+        app.kubernetes.io/part-of: distributed-systems
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mysql
+          image: {{ .image }}
+          args:
+            {{- toYaml .args | nindent 12 }}
+          ports:
+            - { name: tcp-mysql, containerPort: 3306 }
+          env:
+            - { name: MYSQL_USER, value: {{ .user | quote }} }
+            - { name: MYSQL_DATABASE, value: {{ .database | quote }} }
+          envFrom:
+            - secretRef:
+                name: mysql
+          # Every probe connects over TCP: during first start the image runs a temporary server with no network
+          # listener, which must not count as up. That first start initializes the data directory.
+          startupProbe:
+            exec:
+              command: [mysqladmin, ping, -h127.0.0.1]
+            periodSeconds: 5
+            failureThreshold: 60
+          # Logging in as the application user (over TLS) also refills the server's password cache,
+          # which a restart empties. Without it, clients on plain TCP cannot authenticate.
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - MYSQL_PWD="$MYSQL_PASSWORD" mysql -h127.0.0.1 -u"$MYSQL_USER" -e 'SELECT 1' "$MYSQL_DATABASE"
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # ping succeeds without credentials, so a changed password never restarts a working server.
+          livenessProbe:
+            exec:
+              command: [mysqladmin, ping, -h127.0.0.1]
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/mysql }
+            - { name: run, mountPath: /var/run/mysqld }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels:
+    app.kubernetes.io/name: mysql
+spec:
+  selector:
+    app.kubernetes.io/name: mysql
+  ports:
+    - { name: tcp-mysql, port: 3306, targetPort: tcp-mysql }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mysql
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws
+  target:
+    name: mysql
+  dataFrom:
+    - extract:
+        key: {{ .secret }}
+{{- end }}

@@ -28,3 +28,41 @@ services:
       interval: 1s
       timeout: 2s
       retries: 30
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    # Queues live under a directory named after the node, which follows the host name.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ds
+      RABBITMQ_DEFAULT_PASS: local-only
+    ports: ["127.0.0.1:56672:5672"]
+    tmpfs: [/var/lib/rabbitmq]
+    healthcheck:
+      # Passes once the node has booted and the AMQP listener accepts connections. It runs as the
+      # server's user: as root it could create the Erlang cookie first and the server could not read it.
+      test:
+        - CMD-SHELL
+        - su-exec rabbitmq rabbitmq-diagnostics -q check_running &&
+          su-exec rabbitmq rabbitmq-diagnostics -q check_port_connectivity
+      interval: 2s
+      timeout: 10s
+      retries: 60
+  mysql:
+    image: mysql:8.4
+    command: [--performance-schema=OFF, --skip-log-bin, --innodb-buffer-pool-size=64M]
+    environment:
+      MYSQL_DATABASE: notification
+      MYSQL_USER: notification
+      MYSQL_PASSWORD: local-only
+      MYSQL_ROOT_PASSWORD: local-only
+    ports: ["127.0.0.1:53306:3306"]
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      # Over TCP and as the application user: the image first runs a temporary server that has no
+      # network listener, which a socket check would report as ready.
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -u"$$MYSQL_USER" -e 'SELECT 1' "$$MYSQL_DATABASE"
+      interval: 2s
+      timeout: 5s
+      retries: 60
