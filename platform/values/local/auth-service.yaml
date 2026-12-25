@@ -7,6 +7,8 @@ ports:
 env:
   # Makes Go collect the memory of finished hashes before the container limit is reached.
   GOMEMLIMIT: 300MiB
+  # A disposable cache of public data, so there is no password.
+  REDIS_URL: redis://redis.data:6379/0
 secret: local/auth-service
 migrations:
   enabled: true

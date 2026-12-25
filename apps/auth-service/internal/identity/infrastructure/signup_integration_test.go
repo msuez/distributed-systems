@@ -25,11 +25,16 @@ func setup(t *testing.T) (*postgres.DB, application.Signup) {
 		t.Fatal(err)
 	}
 	return db, application.Signup{
+		Listings:    noListings{},
 		Users:       infrastructure.Users{DB: db},
 		Hasher:      infrastructure.NewArgon2(),
 		Idempotency: infrastructure.Idempotency{DB: db, Secret: []byte("test-secret")},
 	}
 }
+
+type noListings struct{}
+
+func (noListings) Expire(context.Context) {}
 
 func input() application.SignupInput {
 	return application.SignupInput{Name: "Ada", Email: uuid.NewString() + "@example.com", Password: "correct horse"}

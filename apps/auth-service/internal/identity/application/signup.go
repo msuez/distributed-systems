@@ -22,8 +22,15 @@ type SignupResult struct {
 	Status domain.Status `json:"status"`
 }
 
+// Listings is the cached list of users, which a registration makes outdated.
+type Listings interface {
+	// Expire logs its own failures: they must not fail a registration.
+	Expire(ctx context.Context)
+}
+
 // Signup registers a user.
 type Signup struct {
+	Listings    Listings
 	Users       Users
 	Hasher      Hasher
 	Idempotency Idempotency
@@ -47,5 +54,10 @@ func (s Signup) Execute(ctx context.Context, key string, in SignupInput) (result
 		result = SignupResult{UserID: user.ID, Status: user.Status}
 		return s.Users.Add(ctx, user)
 	})
+	if err == nil {
+		// Also on a replay: the first attempt may have died right after its commit. The account
+		// exists by now, so the caller going away does not stop this.
+		s.Listings.Expire(context.WithoutCancel(ctx))
+	}
 	return result, replayed, err
 }

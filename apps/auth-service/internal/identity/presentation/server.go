@@ -21,10 +21,20 @@ type getProfileUseCase interface {
 	Execute(ctx context.Context, userID string, sessionVersion int32) (domain.User, error)
 }
 
+type listUsersUseCase interface {
+	Execute(ctx context.Context, pageSize int32, pageToken string) (application.ListUsersResult, error)
+}
+
+type getUserUseCase interface {
+	Execute(ctx context.Context, userID string) (domain.PublicUser, error)
+}
+
 // Server implements AuthService.
 type Server struct {
 	authv1.UnimplementedAuthServiceServer
 	Signups        signupUseCase
 	Authentication signinUseCase
 	Profiles       getProfileUseCase
+	Listing        listUsersUseCase
+	Lookup         getUserUseCase
 }

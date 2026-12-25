@@ -18,6 +18,7 @@ import (
 	"distributed-systems/apps/auth-service/internal/platform/grpcserver"
 	"distributed-systems/apps/auth-service/internal/platform/ops"
 	"distributed-systems/apps/auth-service/internal/platform/postgres"
+	"distributed-systems/platform/libs/go/cache"
 	authv1 "distributed-systems/platform/libs/go/gen/auth/v1"
 )
 
@@ -33,6 +34,13 @@ func run(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
+	// Redis only speeds up reads, so it is not connected here and is not part of readiness.
+	rdb, err := cache.Open(cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	// Runs after every server has stopped.
+	defer func() { _ = rdb.Close() }()
 	db, err := postgres.Open(cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -40,11 +48,15 @@ func run(ctx context.Context, cfg config.Config) error {
 	keys := infrastructure.Idempotency{DB: db, Secret: []byte(cfg.IdempotencySecret)}
 	// One hasher for sign-up and sign-in, so both share its concurrency limit.
 	users, passwords := infrastructure.Users{DB: db}, infrastructure.NewArgon2()
+	directory := infrastructure.NewCachedDirectory(infrastructure.Directory{DB: db}, rdb)
+	signups := application.Signup{Users: users, Hasher: passwords, Idempotency: keys, Listings: directory}
 	grpcServer := grpcserver.New()
 	authv1.RegisterAuthServiceServer(grpcServer, presentation.Server{
-		Signups:        application.Signup{Users: users, Hasher: passwords, Idempotency: keys},
+		Signups:        signups,
 		Authentication: application.Signin{Users: users, Passwords: passwords, Tokens: tokens},
 		Profiles:       application.GetProfile{Users: users},
+		Listing:        application.ListUsers{Directory: directory},
+		Lookup:         application.GetUser{Directory: directory},
 	})
 	opsServer := ops.NewServer(cfg.HTTPAddr, db.Ping, presentation.JWKSRoute(tokens.JWKS()))
 
