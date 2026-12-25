@@ -33,6 +33,11 @@ export const validateSignup = (values: { name: string; email: string; password: 
     password: newPasswordError(values.password),
   });
 
+export const validateNewPassword = (password: string) =>
+  collect({ password: newPasswordError(password) });
+
+export const validateEmail = (email: string) => collect({ email: emailError(email) });
+
 export const validateSignin = (values: { email: string; password: string }) =>
   collect({
     email: values.email ? undefined : 'Enter your email address.',

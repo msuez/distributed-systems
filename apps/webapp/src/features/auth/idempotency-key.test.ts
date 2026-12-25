@@ -39,4 +39,11 @@ describe('createKeyTracker', () => {
     keys.settle('service_unavailable');
     expect(keys.keyFor(['a', 'c'])).toBe('key-2');
   });
+
+  it('goes on with the key of an attempt posted before the page hydrated', () => {
+    const keys = tracker();
+    expect(keys.keyFor(['a'], 'posted')).toBe('posted');
+    expect(keys.keyFor(['a'], 'posted')).toBe('posted');
+    expect(keys.keyFor(['b'], 'posted')).toBe('key-1');
+  });
 });

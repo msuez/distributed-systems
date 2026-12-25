@@ -16,7 +16,11 @@ const config: NextConfig = {
   turbopack: { root: repoRoot },
   poweredByHeader: false,
   // Development logs would print action arguments, which include emails.
-  logging: { serverFunctions: false },
+  logging: {
+    serverFunctions: false,
+    // The address of this page carries the rescue token.
+    incomingRequests: { ignore: [/^\/settings\/password/] },
+  },
   agentRules: false,
   // The optimizer caches to disk, and the container filesystem is read-only.
   images: { unoptimized: true },

@@ -6,17 +6,22 @@ const retryable = new Set([
   'internal_error',
 ]);
 
+export const isRetryable = (code: string) => retryable.has(code);
+
 export const createKeyTracker = (generate: () => string) => {
   let attempt: { key: string; values: string } | undefined;
 
   return {
-    keyFor: (values: string[]): string => {
+    /** `posted` is the key of an attempt made before the page hydrated, which may be under way. */
+    keyFor: (values: string[], posted?: string): string => {
       const fingerprint = JSON.stringify(values);
-      if (attempt?.values !== fingerprint) attempt = { key: generate(), values: fingerprint };
+      if (attempt?.values !== fingerprint) {
+        attempt = { key: (!attempt && posted) || generate(), values: fingerprint };
+      }
       return attempt.key;
     },
     settle: (code: string | undefined): void => {
-      if (!code || !retryable.has(code)) attempt = undefined;
+      if (!code || !isRetryable(code)) attempt = undefined;
     },
   };
 };

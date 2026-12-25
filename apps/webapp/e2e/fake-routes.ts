@@ -1,4 +1,5 @@
 import { listUsers } from './fake-directory.ts';
+import { requestRecovery, resetPassword } from './fake-recovery.ts';
 import { getUser, signup } from './fake-registration.ts';
 import type { FakeRequest, FakeState } from './fake-state.ts';
 
@@ -6,9 +7,12 @@ export const handle = (
   state: FakeState,
   { path, headers, body }: FakeRequest,
   newId: () => string,
-): [number, object] => {
+): [number, object?] => {
   const url = new URL(path, 'http://gateway');
   if (url.pathname === '/users') return listUsers(state, url.searchParams);
+  if (path === '/auth/recovery') return requestRecovery(state, { path, headers, body });
+  const token = /^\/auth\/recovery\/([^/]+)$/.exec(path)?.[1];
+  if (token) return resetPassword(state, token, { path, headers, body });
   if (path === '/auth/signup') return signup(state, { path, headers, body }, newId);
   if (path === '/auth/signin') {
     const user = state.users.get(body.email);

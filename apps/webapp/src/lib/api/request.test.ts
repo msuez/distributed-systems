@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest } from './request';
+import { apiRequest, apiSend } from './request';
 
 const reply = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
@@ -66,5 +66,22 @@ describe('apiRequest', () => {
     });
     expect(await apiRequest('/x')).toEqual({ ok: false, code: 'service_unavailable' });
     expect(timeout).toHaveBeenCalledWith(5000);
+  });
+});
+
+describe('apiSend', () => {
+  it.each([202, 204])('succeeds on a %i without a body', async (status) => {
+    stubFetch(async () => new Response(null, { status }));
+    expect(await apiSend('/x')).toEqual({ ok: true, data: undefined });
+  });
+
+  it('reads the problem of a failure', async () => {
+    stubFetch(async () => reply(404, { code: 'not_found' }));
+    expect(await apiSend('/x')).toEqual({ ok: false, code: 'not_found' });
+  });
+
+  it('maps a network failure to service_unavailable', async () => {
+    stubFetch(async () => Promise.reject(new TypeError('fetch failed')));
+    expect(await apiSend('/x')).toEqual({ ok: false, code: 'service_unavailable' });
   });
 });

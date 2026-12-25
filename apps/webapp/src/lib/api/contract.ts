@@ -5,6 +5,8 @@ export type SignupRequest = { name: string; email: string; password: string };
 export type SignupResponse = { id: string; status: UserStatus };
 // `name` and `createdAt` are present only when the user is active.
 export type PublicUser = { id: string; status: UserStatus; name?: string; createdAt?: string };
+export type RecoveryRequest = { email: string };
+export type PasswordReset = { password: string };
 export type SigninRequest = { email: string; password: string };
 export type SigninResponse = { accessToken: string; tokenType: 'Bearer'; expiresAt: string };
 

@@ -23,7 +23,11 @@ const failure = async (response: Response): Promise<ApiResult<never>> => {
   return { ok: false, code, ...(retryAfter > 0 && { retryAfter }) };
 };
 
-export const apiRequest = async <T>(path: string, init?: RequestInit): Promise<ApiResult<T>> => {
+const send = async <T>(
+  path: string,
+  init: RequestInit | undefined,
+  read: (response: Response) => Promise<T>,
+): Promise<ApiResult<T>> => {
   const base = process.env.API_URL || DEFAULT_API_URL;
   try {
     const response = await fetch(`${base}${path}`, {
@@ -33,7 +37,7 @@ export const apiRequest = async <T>(path: string, init?: RequestInit): Promise<A
     });
     if (!response.ok) return await failure(response);
     try {
-      return { ok: true, data: (await response.json()) as T };
+      return { ok: true, data: await read(response) };
     } catch {
       return { ok: false, code: 'internal_error' };
     }
@@ -41,3 +45,10 @@ export const apiRequest = async <T>(path: string, init?: RequestInit): Promise<A
     return { ok: false, code: 'service_unavailable' };
   }
 };
+
+export const apiRequest = <T>(path: string, init?: RequestInit) =>
+  send(path, init, async (response) => (await response.json()) as T);
+
+// For operations whose success answer has no body.
+export const apiSend = (path: string, init?: RequestInit) =>
+  send(path, init, async () => undefined);

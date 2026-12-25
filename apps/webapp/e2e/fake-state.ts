@@ -24,6 +24,7 @@ const statuses: Record<string, number> = {
   rate_limited: 429,
   internal_error: 500,
   service_unavailable: 503,
+  idempotency_key_reused: 422,
 };
 
 export const ada: FakeUser = {
@@ -44,6 +45,9 @@ export const createState = () => {
     // What a new registration answers, and the stored responses of idempotent retries.
     signupStatus: 'pending' as FakeStatus,
     replies: new Map<string, [number, object]>(),
+    // Password recovery: the usable links, and the body first sent with each idempotency key.
+    links: new Map<string, FakeUser>(),
+    keys: new Map<string, string>(),
     requests: [] as FakeRequest[],
     failures: [] as string[],
     down: false,
@@ -59,10 +63,12 @@ export const createState = () => {
       return [status, { title: code, status, code }];
     },
     reset: () => {
-      state.users = new Map([[ada.email, ada]]);
+      state.users = new Map([[ada.email, { ...ada }]]);
       state.directory = [listedAda];
       state.tokens.clear();
       state.replies.clear();
+      state.links.clear();
+      state.keys.clear();
       state.signupStatus = 'pending';
       state.requests.length = 0;
       state.failures.length = 0;

@@ -17,7 +17,7 @@ const send = (response: ServerResponse, status: number, body: unknown) => {
     'Content-Type': type,
     ...(status === 429 && { 'Retry-After': '30' }),
   });
-  response.end(JSON.stringify(body));
+  response.end(body && JSON.stringify(body));
 };
 
 export const startFakeGateway = async () => {

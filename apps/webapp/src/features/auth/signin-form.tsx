@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormAlert } from './form-alert';
 import { FormField } from './form-field';
 import { signinAction } from './signin.action';
@@ -30,6 +31,12 @@ export function SigninForm() {
         error={state.fieldErrors?.password}
       />
       <SubmitButton pending={pending} label="Sign in" pendingLabel="Signing in…" />
+      <Link
+        href="/recovery"
+        className="justify-self-center text-sm font-medium text-primary underline underline-offset-4"
+      >
+        Forgot your password?
+      </Link>
     </form>
   );
 }
