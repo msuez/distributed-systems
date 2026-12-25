@@ -2,7 +2,8 @@ COMPOSE := docker compose -f infra/local/compose/compose.yaml
 GO_MODULES := platform/libs/go apps/auth-service
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
 
-.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration dev cloud cloud-plan
+.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration dev \
+	cloud cloud-plan manifests cluster aws-access release cluster-down
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -52,3 +53,22 @@ cloud: ## Recreate the AWS emulator and apply Terraform to it (run by the user)
 
 cloud-plan: ## Plan the emulated AWS resources
 	terragrunt run --all --non-interactive --working-dir infra/live/local plan
+
+manifests: ## Render and validate charts and manifests offline
+	scripts/check-manifests.sh
+
+cluster: ## Create the local cluster and deploy everything (run by the user, after cloud)
+	infra/local/cluster/kind.sh
+	infra/local/cluster/gitea.sh
+	infra/local/cluster/aws-access.sh
+	scripts/release.sh
+	infra/local/cluster/argocd.sh
+
+aws-access: ## Give the cluster the emulator's new credentials (run by the user, after each cloud)
+	infra/local/cluster/aws-access.sh
+
+release: ## Build images, load them into kind and push the new tags to local Gitea
+	scripts/release.sh
+
+cluster-down: ## Delete the local cluster and Gitea (run by the user)
+	infra/local/cluster/down.sh
