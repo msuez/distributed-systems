@@ -25,6 +25,11 @@ from() { # workload, expected, kind, host, port or port/path, bytes
 postgres=0000000804d2162f
 amqp=414d515000000901
 
+# "Blocked" proves nothing about a store that is down. Only auth-service may reach
+# PostgreSQL, and its image has no tools to try with, so the store's readiness stands in for that.
+postgres_ready=$("${kc[@]}" -n data get pod postgres-0 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+report True "$postgres_ready" "postgres is ready"
+
 from webapp answers http api-gateway 8080/users
 from webapp blocked http auth-service 8081/.well-known/jwks.json
 from webapp blocked http notification-service 8080/readyz
@@ -41,13 +46,18 @@ from notification-service blocked tcp postgres.data 5432 "$postgres"
 from notification-service blocked http api-gateway 8080/users
 
 store() { # expected, host, port: from the redis pod, which is outside the mesh
-  local answer=blocked
-  "${kc[@]}" -n data exec deploy/redis -- timeout 3 nc -z -w 2 "$2" "$3" 2>/dev/null && answer=answers
+  local answer
+  # shellcheck disable=SC2016
+  answer=$("${kc[@]}" -n data exec deploy/redis -- sh -c \
+    'timeout 3 nc -z -w 2 "$1" "$2" 2>/dev/null && echo answers || echo blocked' -- "${2:?}" "$3") || answer=error
   report "$1" "$answer" "redis -> $2:$3"
 }
 store answers 127.0.0.1 6379
 store blocked "$("${kc[@]}" -n data get service postgres -o jsonpath='{.spec.clusterIP}')" 5432
 store blocked "$("${kc[@]}" -n apps get service auth-service -o jsonpath='{.spec.clusterIP}')" 8081
 store blocked 1.1.1.1 443
+node=$("${kc[@]}" get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+store blocked "$node" 6443
+store blocked "$node" 10250
 
 exit "$failed"

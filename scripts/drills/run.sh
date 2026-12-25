@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 stores=(drill-postgres drill-redis drill-rabbitmq drill-mysql drill-kafka)
-trap 'docker rm -fv "${stores[@]}" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -fv "${stores[@]}" >/dev/null 2>&1 || true; rm -f "${work:?}/auth-service"' EXIT
 image() { awk -v service="  $1:" '$0 == service { found = 1 } found && /image:/ { print $2; exit }' infra/local/compose/compose.yaml; }
 
 password=local-only
@@ -39,3 +39,4 @@ for store in "${stores[@]}"; do
   [[ "$(docker inspect -f '{{.State.Running}}' "$store")" == true ]] || { echo "$store is not running" >&2; exit 1; }
 done
 node scripts/drills/drills.mjs "$work"
+rm -rf "${work:?}" # The logs are only worth keeping after a failure.
