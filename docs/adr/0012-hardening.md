@@ -19,15 +19,17 @@ credentials. The gateway limited only the routes that write.
 - Nothing reaches the internet. Sending to Datadog opens port 443, by an explicit value.
 - Callers' proxies bound connections and requests per service, and stop using a pod after five 502, 503
   or 504 in a row, for at most half of the pods. They never retry (ADR 3).
-- The gateway limits each client: sign-ups, sign-ins and recoveries as before, and 300 reads of users a
-  minute. The ingress has one limit for everybody, 200 requests a second with bursts of 400.
+- The gateway limits each client: sign-ups, sign-ins and recoveries as before, 300 reads of users a minute,
+  and 600 requests of any kind. The ingress has one limit for everybody, 200 requests a second with bursts of 400.
+- The ingress receives a request whole, within 10 seconds and up to 64 KiB, before it takes a connection
+  to a service. Bounded connections would otherwise let a few slow clients block everybody.
 - `make drills` breaks one dependency at a time under load. It runs on its own containers instead of the
   cluster, so that it can be repeated without touching what is deployed.
 
 ## Consequences
 
 A new connection needs a line in two values files, the caller's and the other side's, or it fails with a
-timeout or a 403. `make check-policies` tells which connections work.
+403, a 503 or a timeout. `make check-policies` tells which connections work.
 
 Limits per client count in each gateway replica, so the real ones are twice as high. The gateway sees the
 address that reaches the ingress, and Docker Desktop replaces it: on a laptop every visitor shares one.

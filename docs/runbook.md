@@ -36,14 +36,14 @@ kds port-forward -n observability deploy/otel-collector 8889
 
 ## Symptoms
 
-| Symptom                                 | Look at                                                                                                                                             |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-ups stay pending                   | `ds_outbox_depth` and `ds_outbox_age_seconds`; then RabbitMQ and notification-service. After 60 s a sign-up is rejected and its email is free again |
-| No welcome email                        | The same metrics for `event_outbox`; then Kafka. Emails are in the output of notification-service                                                   |
-| The API answers 503                     | `ds_circuit_state` (2 is open); then auth-service and PostgreSQL                                                                                    |
-| The API answers 429                     | A client limit in api-gateway, or without a JSON body the ingress limit                                                                             |
-| 403 `RBAC: access denied`, or a timeout | A connection that nobody declared: `callers` and `dependencies` in `platform/values/local`                                                          |
-| Pods cannot read secrets                | The AWS emulator lost its state: `make cloud`, then `make aws-access`                                                                               |
+| Symptom                                                               | Look at                                                                                                                                                                |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-ups stay pending                                                 | `ds_outbox_depth` and `ds_outbox_age_seconds`; then RabbitMQ and notification-service. After 60 s a sign-up is rejected and its email is free again                    |
+| No welcome email                                                      | The same metrics for `event_outbox`; then Kafka. Emails are in the output of notification-service                                                                      |
+| The API answers 503                                                   | `ds_circuit_state` (2 is open); then auth-service and PostgreSQL                                                                                                       |
+| The API answers 429                                                   | A client limit in api-gateway, or without a JSON body the ingress limit. 408 and 413 come from the ingress too: a request took over 10 s to arrive, or has over 64 KiB |
+| 403 `RBAC: access denied`, 503 `upstream connect error`, or a timeout | A connection that nobody declared: `callers` and `dependencies` in `platform/values/local`                                                                             |
+| Pods cannot read secrets                                              | The AWS emulator lost its state: `make cloud`, then `make aws-access`                                                                                                  |
 
 Messages that failed every retry wait in a `.dead` queue for 7 days. Nothing alerts on them:
 
@@ -52,6 +52,9 @@ kds exec -n data rabbitmq-0 -- rabbitmqctl -q list_queues name messages
 ```
 
 The log line `command moved to the dead queue` or `message failed for the last time` says why.
+
+Events have a Kafka topic instead, `identity.user.registered.v1.<consumer group>.dead`, and the log line
+`event moved to the dead topic`.
 
 ## Practice failures
 
