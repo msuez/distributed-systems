@@ -1,0 +1,9 @@
+autoscaleEnabled: false
+resources: { requests: { cpu: 50m, memory: 256Mi }, limits: { memory: 1Gi } }
+meshConfig:
+  # Only the calling service retries (ADR 0003). Retrying here too would multiply attempts.
+  defaultHttpRetryPolicy:
+    attempts: 0
+global:
+  proxy:
+    resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 256Mi } }
