@@ -29,7 +29,7 @@ const (
 	maxInFlight = 100
 )
 
-// policy guards one target: every method of a service shares its breaker and in-flight limit.
+// policy guards one method, so a flood of slow calls to one cannot cut off the others.
 type policy struct {
 	inFlight bulkhead.Bulkhead[any]
 	retries  retrypolicy.RetryPolicy[any]

@@ -11,12 +11,12 @@ import (
 )
 
 // toStatus gives callers one error type, whether the call failed remotely or was rejected locally.
-func toStatus(err error, target string) error {
+func toStatus(err error, key string) error {
 	switch {
 	case errors.Is(err, circuitbreaker.ErrOpen):
-		return status.Errorf(codes.Unavailable, "%s circuit is open", target)
+		return status.Errorf(codes.Unavailable, "%s circuit is open", key)
 	case errors.Is(err, bulkhead.ErrFull):
-		return status.Errorf(codes.ResourceExhausted, "too many calls to %s", target)
+		return status.Errorf(codes.ResourceExhausted, "too many calls to %s", key)
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
 		return status.FromContextError(err).Err()
 	default:

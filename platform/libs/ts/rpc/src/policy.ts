@@ -21,15 +21,16 @@ export const limits = {
   maxInFlight: 100,
 } as const;
 
+/** Canceled is a broken connection: this client never cancels a call itself. */
+const transient = new Set([Code.Unavailable, Code.DeadlineExceeded, Code.Canceled]);
+
 /**
  * Only failures to get an answer are retried or open the circuit. An answer such as Internal does
  * not, or one caller sending a request that triggers a bug could cut the service off for everyone.
  */
-const isTransient = (error: unknown) =>
-  error instanceof ConnectError &&
-  (error.code === Code.Unavailable || error.code === Code.DeadlineExceeded);
+const isTransient = (error: unknown) => error instanceof ConnectError && transient.has(error.code);
 
-/** One policy per target: every method of a service shares its breaker and in-flight limit. */
+/** One policy per method, so a flood of slow calls to one cannot cut off the others. */
 export function createPolicy() {
   const inFlight = bulkhead(limits.maxInFlight);
   const breaker = circuitBreaker(handleWhen(isTransient), {

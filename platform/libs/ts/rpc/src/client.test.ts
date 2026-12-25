@@ -71,6 +71,12 @@ describe('rpcRequest', () => {
     expect(attempts).toHaveLength(3);
   });
 
+  it('retries when the connection breaks during the call', async () => {
+    const { rpcRequest, attempts } = setup((n) => (n < 2 ? fail(Code.Canceled)() : ok));
+    expect(await settle(rpcRequest('auth:signup', body, options))).toMatchObject({ value: ok });
+    expect(attempts).toHaveLength(2);
+  });
+
   it('does not retry a business error', async () => {
     const { rpcRequest, attempts } = setup(fail(Code.AlreadyExists));
     expect(await settle(rpcRequest('auth:signup', body, options))).toEqual({

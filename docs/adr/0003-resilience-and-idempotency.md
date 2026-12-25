@@ -9,7 +9,7 @@ Retries are only safe when repeating a call has no further effect, and nested re
 
 ## Decision
 
-The RPC library applies deadline, retry with full jitter, circuit breaker and bulkhead. Mesh retries are disabled. The service that owns the data stores the idempotency key in the same transaction as the effect.
+The RPC library applies deadline, retry with full jitter, circuit breaker and bulkhead. Breaker and bulkhead are per method, so a flood of slow calls to one method, such as sign-in, does not cut off the others. Mesh retries are disabled. The service that owns the data stores the idempotency key in the same transaction as the effect.
 
 ## Consequences
 

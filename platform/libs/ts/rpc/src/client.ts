@@ -26,9 +26,9 @@ export interface RpcOptions {
 type Call = (body: unknown, options: CallOptions) => Promise<unknown>;
 
 export function createRpc(transports: Record<Target, Transport>) {
-  const targets = Object.keys(transports) as Target[];
-  const policies = Object.fromEntries(targets.map((target) => [target, createPolicy()])) as Record<
-    Target,
+  const keys = Object.keys(methods) as MethodKey[];
+  const policies = Object.fromEntries(keys.map((key) => [key, createPolicy()])) as Record<
+    MethodKey,
     ReturnType<typeof createPolicy>
   >;
 
@@ -57,12 +57,9 @@ export function createRpc(transports: Record<Target, Transport>) {
       return call(body, { headers, timeoutMs });
     };
     try {
-      return (await policies[target](
-        level !== Level.IDEMPOTENCY_UNKNOWN,
-        attempt,
-      )) as ResponseBody<K>;
+      return (await policies[key](level !== Level.IDEMPOTENCY_UNKNOWN, attempt)) as ResponseBody<K>;
     } catch (error) {
-      throw toRpcError(error, target);
+      throw toRpcError(error, key);
     }
   }
   return { rpcRequest };
