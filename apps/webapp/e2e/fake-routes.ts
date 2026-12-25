@@ -1,3 +1,4 @@
+import { listUsers } from './fake-directory.ts';
 import type { FakeRequest, FakeState } from './fake-state.ts';
 
 export const handle = (
@@ -5,6 +6,8 @@ export const handle = (
   { path, headers, body }: FakeRequest,
   newId: () => string,
 ): [number, object] => {
+  const url = new URL(path, 'http://gateway');
+  if (url.pathname === '/users') return listUsers(state, url.searchParams);
   if (path === '/auth/signup') {
     if (state.users.has(body.email)) return state.problem('already_exists');
     const user = { id: newId(), name: body.name, email: body.email, password: body.password };

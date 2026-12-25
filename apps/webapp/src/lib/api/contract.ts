@@ -14,6 +14,9 @@ export type UserProfile = {
   createdAt: string;
 };
 
+export type UserSummary = { id: string; name: string; createdAt: string };
+export type UserList = { users: UserSummary[]; nextCursor?: string };
+
 export const problemCodes = [
   'invalid_request',
   'already_exists',

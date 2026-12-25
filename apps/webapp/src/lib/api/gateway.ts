@@ -5,6 +5,7 @@ import type {
   SigninResponse,
   SignupRequest,
   SignupResponse,
+  UserList,
   UserProfile,
 } from './contract';
 import { apiRequest } from './request';
@@ -26,4 +27,9 @@ export const signin = (body: SigninRequest) => post<SigninResponse>('/auth/signi
 export const getMe = async (accessToken: string) =>
   apiRequest<UserProfile>('/users/me', {
     headers: { Authorization: `Bearer ${accessToken}`, ...(await clientHeaders()) },
+  });
+
+export const listUsers = async (cursor?: string) =>
+  apiRequest<UserList>(cursor ? `/users?${new URLSearchParams({ cursor })}` : '/users', {
+    headers: await clientHeaders(),
   });

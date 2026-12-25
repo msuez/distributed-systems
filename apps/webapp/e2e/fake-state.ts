@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http';
+import type { FakeListedUser } from './fake-directory.ts';
 
 export type FakeUser = { id: string; name: string; email: string; password: string };
 export type FakeRequest = {
@@ -24,10 +25,13 @@ export const ada: FakeUser = {
   password: 'correct-horse-battery',
 };
 
+const listedAda = { id: ada.id, name: ada.name, createdAt: '2026-03-14T10:00:00Z' };
+
 export const createState = () => {
   const state = {
     users: new Map<string, FakeUser>(),
     tokens: new Map<string, FakeUser>(),
+    directory: [] as FakeListedUser[],
     requests: [] as FakeRequest[],
     failures: [] as string[],
     down: false,
@@ -38,6 +42,7 @@ export const createState = () => {
     },
     reset: () => {
       state.users = new Map([[ada.email, ada]]);
+      state.directory = [listedAda];
       state.tokens.clear();
       state.requests.length = 0;
       state.failures.length = 0;

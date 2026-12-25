@@ -25,6 +25,12 @@ export default function HomePage() {
           >
             Sign in
           </Link>
+          <Link
+            href="/users"
+            className={cn(buttonVariants({ variant: 'outline' }), 'h-11 border-input px-5')}
+          >
+            Browse users
+          </Link>
         </div>
       </div>
       <RequestPath />
