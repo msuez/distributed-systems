@@ -1,5 +1,5 @@
 # Build from the repository root: the service uses shared libraries.
-FROM golang:1.27.3-alpine AS build
+FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY platform/libs/go/go.mod platform/libs/go/go.sum platform/libs/go/
 COPY apps/auth-service/go.mod apps/auth-service/go.sum apps/auth-service/
