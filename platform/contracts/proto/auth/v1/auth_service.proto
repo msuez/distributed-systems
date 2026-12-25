@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "distributed-systems/platform/libs/go/gen/auth/v1;authv1";
+
+// AuthService owns user identity and credentials.
+//
+// Keyed methods expect an "idempotency-key" request metadata entry and are marked IDEMPOTENT:
+// repeating a call with the same key returns the original response.
+service AuthService {
+  // Signup registers a user. RPC key: auth:signup.
+  //
+  // Errors: INVALID_ARGUMENT (bad input), ALREADY_EXISTS (email taken),
+  // FAILED_PRECONDITION (key reused with another request), ABORTED (same key still in progress).
+  rpc Signup(SignupRequest) returns (SignupResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message SignupRequest {
+  string name = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message SignupResponse {
+  string user_id = 1;
+  UserStatus status = 2;
+  // True when this is the stored response of an earlier call with the same key.
+  bool replayed = 3;
+}
+
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  // Registration has not finished; the user cannot sign in yet.
+  USER_STATUS_PENDING = 1;
+  USER_STATUS_ACTIVE = 2;
+  // Registration failed and was compensated.
+  USER_STATUS_REJECTED = 3;
+}

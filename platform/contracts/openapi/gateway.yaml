@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: Distributed Systems API
+  version: 0.1.0
+  description: Public HTTP API served by api-gateway.
+servers:
+  - url: /
+tags:
+  - name: auth
+paths:
+  /auth/signup:
+    post:
+      tags: [auth]
+      operationId: signup
+      summary: Register a user
+      description: >-
+        Accepts a registration. The returned status may be `pending` until registration finishes.
+        Retrying with the same `Idempotency-Key` and body returns the original response.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignupRequest" }
+      responses:
+        "202":
+          description: Registration accepted
+          headers:
+            Idempotency-Replayed:
+              description: Present and `true` when the response is a stored one.
+              schema: { type: string, enum: ["true"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignupResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Unique per user action. Reuse it only to retry the same request.
+      schema: { type: string, minLength: 16, maxLength: 128, pattern: "^[A-Za-z0-9_-]+$" }
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    SignupRequest:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80, examples: [Ada Lovelace] }
+        email: { type: string, minLength: 3, maxLength: 254, examples: [ada@example.com] }
+        password: { type: string, format: password, minLength: 10, maxLength: 128 }
+    SignupResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/UserStatus" }
+    UserStatus:
+      type: string
+      enum: [pending, active, rejected]
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, examples: [email_taken] }
