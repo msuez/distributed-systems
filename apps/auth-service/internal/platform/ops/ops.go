@@ -33,7 +33,7 @@ func NewServer(addr string, ready func(context.Context) error, routes ...Route) 
 		c.Status(http.StatusOK)
 	})
 	for _, route := range routes {
-		r.GET(route.Path, route.Handler)
+		r.GET(route.Path, observe(route.Path), route.Handler)
 	}
 	return &http.Server{
 		Addr: addr, Handler: r,

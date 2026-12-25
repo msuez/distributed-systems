@@ -8,6 +8,8 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/protobuf/proto"
+
+	"distributed-systems/platform/libs/go/telemetry"
 )
 
 // AsyncRequest sends the command key with body and returns once the broker confirmed it. The
@@ -33,6 +35,8 @@ func (c *Client) AsyncRequest(ctx context.Context, key string, body proto.Messag
 	if err != nil {
 		return fmt.Errorf("messaging: encode %s: %w", key, err)
 	}
+	ctx, span := telemetry.StartSend(ctx, "rabbitmq", key, messageID.String())
+	defer span.End()
 	trace := propagation.MapCarrier{}
 	propagation.TraceContext{}.Inject(ctx, trace)
 	headers := amqp.Table{}
@@ -42,8 +46,12 @@ func (c *Client) AsyncRequest(ctx context.Context, key string, body proto.Messag
 			headers[name] = value
 		}
 	}
-	return c.publisher.publish(ctx, target, commandQueue(target), amqp.Publishing{
+	err = c.publisher.publish(ctx, target, commandQueue(target), amqp.Publishing{
 		Headers: headers, ContentType: contentType, DeliveryMode: amqp.Persistent,
 		Type: key, MessageId: messageID.String(), Body: encoded,
 	})
+	if err != nil {
+		telemetry.Fail(span, err)
+	}
+	return err
 }

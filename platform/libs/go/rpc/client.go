@@ -28,6 +28,7 @@ func NewClient(conns map[string]grpc.ClientConnInterface) *Client {
 	for key := range methods {
 		policies[key] = newPolicy()
 	}
+	observeCircuits(policies)
 	return &Client{conns: conns, policies: policies}
 }
 

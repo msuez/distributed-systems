@@ -22,6 +22,14 @@ func (c *Client) Publish(ctx context.Context, events ...Event) (int, error) {
 		}
 		records[i] = record
 	}
+	spans := startSends(ctx, events, records)
+	acknowledged, err := c.publish(ctx, records)
+	endSends(spans, acknowledged, err)
+	return acknowledged, err
+}
+
+// publish sends the encoded records, one publish at a time.
+func (c *Client) publish(ctx context.Context, records []*kgo.Record) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
 	select {

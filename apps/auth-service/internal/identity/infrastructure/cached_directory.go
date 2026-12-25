@@ -36,8 +36,8 @@ func NewCachedDirectory(next application.Directory, rdb *redis.Client) *CachedDi
 	return &CachedDirectory{
 		next:       next,
 		generation: cache.NewGeneration(rdb, directoryPrefix+"generation"),
-		pages:      cache.New[application.UserPage](rdb, listTTL),
-		profiles:   cache.New[domain.PublicUser](rdb, profileTTL),
+		pages:      cache.New[application.UserPage](rdb, listTTL).Named("directory.list"),
+		profiles:   cache.New[domain.PublicUser](rdb, profileTTL).Named("directory.profile"),
 	}
 }
 

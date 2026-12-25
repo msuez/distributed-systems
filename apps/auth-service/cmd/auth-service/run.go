@@ -48,6 +48,12 @@ func run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 	defer func() { _ = db.Close() }()
+	stopObserving, err := infrastructure.ObserveOutboxes(db)
+	if err != nil {
+		return err
+	}
+	// Runs before the database is closed.
+	defer stopObserving()
 	keys := infrastructure.Idempotency{DB: db, Secret: []byte(cfg.IdempotencySecret)}
 	// One hasher for sign-up and sign-in, so both share its concurrency limit.
 	users, passwords := infrastructure.Users{DB: db}, infrastructure.NewArgon2()

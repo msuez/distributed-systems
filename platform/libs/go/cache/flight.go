@@ -14,6 +14,8 @@ const loadTimeout = 2 * time.Second
 // Share runs load without the cache. Concurrent callers of this process with the same key get one
 // result, so it keeps the source from being flooded while Redis is down.
 func (c *Cache[T]) Share(ctx context.Context, key string, load func(context.Context) (T, error)) (T, error) {
+	// Callers come here when they could not use Redis.
+	c.count(ctx, "error")
 	return c.share(ctx, key, "", false, load)
 }
 

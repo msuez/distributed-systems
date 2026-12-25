@@ -5,6 +5,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -22,20 +24,23 @@ type DB struct{ pool *gorm.DB }
 
 // Open connects to url.
 func Open(url string) (*DB, error) {
-	pool, err := gorm.Open(postgres.Open(url), &gorm.Config{
+	config, err := pgx.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	config.Tracer = tracer{}
+	sqlDB := stdlib.OpenDB(*config)
+	pool, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{
 		Logger:                 logger.Discard, // GORM would log parameters, which include emails
 		SkipDefaultTransaction: true,
 	})
 	if err != nil {
+		_ = sqlDB.Close()
 		return nil, err
 	}
-	conns, err := pool.DB()
-	if err != nil {
-		return nil, err
-	}
-	conns.SetMaxOpenConns(maxConnections)
-	conns.SetMaxIdleConns(maxConnections)
-	conns.SetConnMaxLifetime(maxConnAge)
+	sqlDB.SetMaxOpenConns(maxConnections)
+	sqlDB.SetMaxIdleConns(maxConnections)
+	sqlDB.SetConnMaxLifetime(maxConnAge)
 	return &DB{pool: pool}, nil
 }
 

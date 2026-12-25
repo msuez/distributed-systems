@@ -30,7 +30,9 @@ func Open(url string) (*redis.Client, error) {
 	// Optional handshake commands only delay the fallback when the server hangs.
 	options.DisableIdentity = true
 	options.MaintNotificationsConfig = &maintnotifications.Config{Mode: maintnotifications.ModeDisabled}
-	return redis.NewClient(options), nil
+	client := redis.NewClient(options)
+	client.AddHook(tracing{})
+	return client, nil
 }
 
 // warn logs a Redis failure without keys or values.

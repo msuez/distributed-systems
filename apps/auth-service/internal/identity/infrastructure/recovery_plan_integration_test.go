@@ -4,12 +4,22 @@ package infrastructure
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
 
 	"distributed-systems/apps/auth-service/internal/platform/postgres"
 )
+
+var fullTables = []string{
+	"SET LOCAL session_replication_role = replica", // the tokens belong to no user
+	"INSERT INTO recovery_requests (id, user_id) SELECT gen_random_uuid(), gen_random_uuid() FROM generate_series(1, 5000)",
+	`INSERT INTO recovery_tokens (user_id, token_hash, created_at, expires_at)
+SELECT gen_random_uuid(), sha256(n::text::bytea), now() - n * interval '1 minute', now() + n * interval '1 minute' FROM generate_series(1, 5000) n`,
+	"ANALYZE recovery_requests, recovery_tokens",
+	"SET LOCAL enable_seqscan = off", // users has few rows
+}
 
 func assertPlans(t *testing.T, cases []struct{ query, index string }) {
 	t.Helper()
@@ -18,18 +28,27 @@ func assertPlans(t *testing.T, cases []struct{ query, index string }) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	for _, c := range cases {
-		var plan []string
-		err := db.InTx(t.Context(), func(ctx context.Context) error {
-			// Tables are nearly empty here, so ask which index could serve the query.
-			if err := db.From(ctx).Exec("SET LOCAL enable_seqscan = off").Error; err != nil {
+	undo := errors.New("roll back")
+	err = db.InTx(t.Context(), func(ctx context.Context) error {
+		// With hardly any rows every index costs the same, so the plans are taken over full tables.
+		for _, prepare := range fullTables {
+			if err := db.From(ctx).Exec(prepare).Error; err != nil {
 				return err
 			}
-			return db.From(ctx).Raw("EXPLAIN " + c.query).Scan(&plan).Error
-		})
-		if err != nil || !strings.Contains(strings.Join(plan, "\n"), c.index) {
-			t.Errorf("%s\nwant %s, err %v, plan:\n%s", c.query, c.index, err, strings.Join(plan, "\n"))
 		}
+		for _, c := range cases {
+			var plan []string
+			if err := db.From(ctx).Raw("EXPLAIN " + c.query).Scan(&plan).Error; err != nil {
+				return err
+			}
+			if !strings.Contains(strings.Join(plan, "\n"), c.index) {
+				t.Errorf("%s\nwant %s, plan:\n%s", c.query, c.index, strings.Join(plan, "\n"))
+			}
+		}
+		return undo
+	})
+	if !errors.Is(err, undo) {
+		t.Fatal(err)
 	}
 }
 

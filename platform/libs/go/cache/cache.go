@@ -16,11 +16,18 @@ type Cache[T any] struct {
 	rdb     *redis.Client
 	ttl     time.Duration
 	flights singleflight.Group
+	name    string
 }
 
 // New returns a cache whose entries live for ttl, give or take a tenth.
 func New[T any](rdb *redis.Client, ttl time.Duration) *Cache[T] {
-	return &Cache[T]{rdb: rdb, ttl: ttl}
+	return &Cache[T]{rdb: rdb, ttl: ttl, name: "default"}
+}
+
+// Named sets the name the cache reports under, one of a fixed set. It returns c.
+func (c *Cache[T]) Named(name string) *Cache[T] {
+	c.name = name
+	return c
 }
 
 // Get returns the cached value of key, or the result of load. Errors of load are returned as
@@ -32,13 +39,17 @@ func (c *Cache[T]) Get(ctx context.Context, key string, load func(context.Contex
 	defer cancel()
 	raw, err := c.rdb.Get(bounded, key).Result()
 	if value, ok := decode[T](raw); err == nil && ok {
+		c.count(ctx, "hit")
 		return value, nil
 	}
 	if ctx.Err() != nil {
 		return zero, ctx.Err()
 	}
 	available := err == nil || errors.Is(err, redis.Nil)
-	if !available {
+	if available {
+		c.count(ctx, "miss")
+	} else {
+		c.count(ctx, "error")
 		warn(ctx, "get", err)
 	}
 	// raw is empty on a miss, and otherwise a value that cannot be decoded.

@@ -12,9 +12,18 @@ import (
 	notificationv1 "distributed-systems/platform/libs/go/gen/notification/v1"
 )
 
-// takeCreateContact waits for the command about a user and removes it. Every other message goes
-// back to the queue.
+// takeCreateContact waits for the command about a user and removes it.
 func takeCreateContact(t *testing.T, url, userID string) {
+	t.Helper()
+	takeCommand(t, url, "notification:create-contact", func(body []byte) bool {
+		var command notificationv1.CreateContactRequest
+		return proto.Unmarshal(body, &command) == nil && command.GetUserId() == userID
+	})
+}
+
+// takeCommand waits for the command of this kind that matches, removes it and returns its
+// headers. Every other message goes back to the queue.
+func takeCommand(t *testing.T, url, kind string, matches func([]byte) bool) amqp.Table {
 	t.Helper()
 	conn, err := amqp.Dial(url)
 	if err != nil {
@@ -38,14 +47,13 @@ func takeCreateContact(t *testing.T, url, userID string) {
 			time.Sleep(20 * time.Millisecond)
 			continue
 		}
-		var command notificationv1.CreateContactRequest
-		if proto.Unmarshal(delivery.Body, &command) == nil && command.GetUserId() == userID &&
-			delivery.Type == "notification:create-contact" {
+		if delivery.Type == kind && matches(delivery.Body) {
 			if err := delivery.Ack(false); err != nil {
 				t.Fatal(err)
 			}
-			return
+			return delivery.Headers
 		}
 	}
-	t.Fatal("the create-contact command was not sent")
+	t.Fatalf("the %s command was not sent", kind)
+	return nil
 }
