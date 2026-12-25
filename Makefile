@@ -8,8 +8,8 @@ export KAFKA_BROKERS ?= 127.0.0.1:59092
 export WEB_URL ?= http://localhost:3000
 
 .PHONY: help tools install deps-up deps-down observability check-redaction migrate contracts contracts-check lint test test-integration \
-	test-integration-go test-integration-ts test-e2e dev \
-	cloud cloud-plan manifests cluster aws-access release cluster-down
+	test-integration-go test-integration-ts test-e2e test-e2e-cluster drills dev \
+	cloud cloud-plan manifests check-policies cluster aws-access release cluster-down
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -68,6 +68,12 @@ test-integration-ts:
 test-e2e: ## Run the web app's browser tests against a fake gateway
 	pnpm --filter webapp test:e2e
 
+test-e2e-cluster: ## Follow one person through the deployed system, in a browser
+	cd apps/webapp && pnpm exec playwright test -c playwright.cluster.config.ts
+
+drills: ## Break one dependency at a time and check that no sign-up is lost
+	scripts/drills/run.sh
+
 dev: deps-up migrate ## Run the services and the web app on this machine
 	scripts/dev.sh
 
@@ -81,6 +87,9 @@ cloud-plan: ## Plan the emulated AWS resources
 
 manifests: ## Render and validate charts and manifests offline
 	scripts/check-manifests.sh
+
+check-policies: ## Try allowed and forbidden connections inside the cluster
+	scripts/check-policies.sh
 
 cluster: ## Create the local cluster and deploy everything (run by the user, after cloud)
 	infra/local/cluster/kind.sh

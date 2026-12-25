@@ -30,12 +30,15 @@ make cluster
 
 `make cloud` starts the AWS emulator and creates its secrets; `make cluster` creates the kind cluster,
 Gitea and Argo CD, and deploys the services. The web app is then at <http://app.localhost:8090> and the
-API at <http://api.localhost:8090/docs>.
+API at <http://api.localhost:8090/docs>. Traces are at <http://jaeger.localhost:8090>.
 
 - Ship a committed change: `make release`. If it needs a new secret, run `make cloud` and
   `make aws-access` first; the cluster picks the secret up within 5 minutes.
 - After running `make cloud` again: `make aws-access`.
+- Check it: `make check-policies` and `make test-e2e-cluster`.
 - Remove the cluster and its data: `make cluster-down`.
+
+When something fails, or to send telemetry to Datadog, read the [runbook](docs/runbook.md).
 
 Run `make help` for every target. Read [CLAUDE.md](CLAUDE.md) for the layout and rules, and
 [docs/adr](docs/adr) for the decisions behind them.
