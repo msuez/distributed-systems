@@ -42,5 +42,5 @@ test: ## Run unit tests
 test-integration: deps-up migrate ## Run tests against real data stores
 	cd apps/auth-service && go test -race -count=1 -tags=integration ./...
 
-dev: deps-up migrate ## Run the services with reload disabled
+dev: deps-up migrate ## Run the services on this machine
 	scripts/dev.sh
