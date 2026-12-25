@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Dependencies } from '../app.ts';
 
 const credentials = { email: 'ada@example.com', password: 'correct horse' };
+const userId = '0198a2b4-7c1e-7000-8000-000000000001';
 const registration = { name: 'Ada', ...credentials };
 
 afterEach(() => vi.useRealTimers());
@@ -24,6 +25,8 @@ function setup(rateLimits?: Dependencies['rateLimits']) {
         calls.push('signup');
         return { userId: 'u1', status: UserStatus.ACTIVE };
       },
+      listUsers: () => ({ users: [] }),
+      getUser: () => ({ user: { userId, status: UserStatus.PENDING } }),
     });
   });
   const app = createApp({
@@ -34,7 +37,9 @@ function setup(rateLimits?: Dependencies['rateLimits']) {
   const signin = (forwardedFor = '203.0.113.7', body: object = credentials) =>
     request(app).post('/auth/signin').set('X-Forwarded-For', forwardedFor).send(body);
   const signup = () => request(app).post('/auth/signup').send(registration);
-  return { app, signin, signup, calls, lines };
+  const read = (path: string, forwardedFor = '203.0.113.7') =>
+    request(app).get(path).set('X-Forwarded-For', forwardedFor);
+  return { app, signin, signup, read, calls, lines };
 }
 
 describe('rate limits', () => {
@@ -54,6 +59,18 @@ describe('rate limits', () => {
     for (let i = 0; i < 30; i++) await signup().expect(202);
     await signup().expect(429);
     expect(calls).toHaveLength(30);
+  });
+
+  it('allows three hundred reads of users a minute, whichever they are', async () => {
+    const { app, read } = setup({ reads: 3 });
+    await read('/users').expect(200);
+    await read(`/users/${userId}`).expect(200);
+    await read('/users/me').expect(401);
+    const refused = await read('/users');
+    expect(refused.status).toBe(429);
+    expect(refused.headers['retry-after']).toMatch(/^\d+$/);
+    await read('/users', '203.0.113.8').expect(200);
+    await request(app).get('/healthz').expect(200);
   });
 
   it('counts each route on its own', async () => {

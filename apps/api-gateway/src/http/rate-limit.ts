@@ -7,6 +7,8 @@ export interface RateLimits {
   signup: number;
   recovery: number;
   reset: number;
+  /** Reads of users, all together. The page that waits for a sign-up asks about once a second. */
+  reads: number;
 }
 
 const windowMs = 60_000;
@@ -33,9 +35,14 @@ export const rateLimits = ({
   signup = 30,
   recovery = 5,
   reset = 10,
-}: Partial<RateLimits> = {}) =>
-  Router()
+  reads = 300,
+}: Partial<RateLimits> = {}) => {
+  const read = perMinute(reads);
+  return Router()
     .post('/auth/signin', perMinute(signin))
     .post('/auth/signup', perMinute(signup))
     .post('/auth/recovery', perMinute(recovery))
-    .post('/auth/recovery/:rescue_token', perMinute(reset));
+    .post('/auth/recovery/:rescue_token', perMinute(reset))
+    .get('/users', read)
+    .get('/users/:id', read);
+};
