@@ -1,0 +1,95 @@
+# Used by the cluster and by compose. Without Datadog this is the whole configuration.
+# Applications already strip secrets from spans; `transform` removes them again.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        max_request_body_size: 4194304
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 180
+    spike_limit_mib: 40
+  transform:
+    # A failing statement drops the batch: losing telemetry is better than leaking it.
+    error_mode: propagate
+    trace_statements:
+      # The patterns below skip lists, so each item becomes an attribute of its own.
+      - flatten(resource.attributes)
+      - flatten(span.attributes)
+      - flatten(spanevent.attributes)
+      - set(span.trace_state, "")
+      - delete_matching_keys(span.attributes, "(?i)(authorization|cookie|password|token|email)|^url[.]query$|^http[.](request|response)[.]header[.]")
+      - delete_matching_keys(spanevent.attributes, "(?i)(authorization|cookie|password|token|email)")
+      - replace_pattern(span.attributes["http.url"], "[?#].*", "")
+      - replace_pattern(span.attributes["http.target"], "[?#].*", "")
+      - replace_pattern(span.attributes["url.full"], "[?#].*", "")
+      - replace_pattern(span.attributes["url.path"], "[?#].*", "")
+      # Passwords, tokens and credentials with their name before them, however it is written.
+      - replace_pattern(span.name, "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_pattern(span.status.message, "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_pattern(spanevent.name, "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_all_patterns(scope.attributes, "value", "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_all_patterns(span.attributes, "value", "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_all_patterns(spanevent.attributes, "value", "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      # As long as a rescue token or longer, wherever it is. Ids are shorter.
+      - replace_pattern(span.name, "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_pattern(span.status.message, "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_pattern(spanevent.name, "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_all_patterns(scope.attributes, "value", "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_all_patterns(span.attributes, "value", "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_all_patterns(spanevent.attributes, "value", "[A-Za-z0-9_-]{43,}", "[redacted]")
+      # Query strings. A SQL placeholder has no `name=` after the question mark.
+      - replace_pattern(span.name, "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_pattern(span.status.message, "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_pattern(spanevent.name, "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_all_patterns(scope.attributes, "value", "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_all_patterns(span.attributes, "value", "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_all_patterns(spanevent.attributes, "value", "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      # JWTs and email addresses.
+      - replace_pattern(span.name, "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_pattern(span.status.message, "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_pattern(spanevent.name, "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_all_patterns(scope.attributes, "value", "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_all_patterns(span.attributes, "value", "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_all_patterns(spanevent.attributes, "value", "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+    metric_statements:
+      - delete_matching_keys(datapoint.attributes, "(?i)(authorization|cookie|password|token|email)|^url[.]query$")
+      - replace_all_patterns(datapoint.attributes, "value", "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "(?i)((?:password|token|secret|api[_-]?key)[\\\\]*[\"']?[[:space:]]*(?:[:=]|%3d)[[:space:]]*|bearer |basic )(?:[\\\\]*\"[^\"]*\"?|'[^']*'?|[^&,;}[:space:]]+)", "$$1[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_all_patterns(resource.attributes, "value", "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+      - replace_all_patterns(datapoint.attributes, "value", "[?][^[:space:]=?&]+=[^[:space:]]*", "?[redacted]")
+      - replace_all_patterns(datapoint.attributes, "value", "[A-Za-z0-9_-]{43,}", "[redacted]")
+      - replace_all_patterns(datapoint.attributes, "value", "eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]*|[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[redacted]")
+exporters:
+  otlp_grpc/jaeger:
+    endpoint: jaeger:4317
+    tls: { insecure: true }
+    # Batching happens in the exporter's bounded queue; the batch processor is deprecated.
+    sending_queue:
+      queue_size: 1000
+      batch: { flush_timeout: 2s, min_size: 512, max_size: 1024 }
+  # The place to look at metrics without Datadog. Nothing scrapes it.
+  prometheus:
+    endpoint: 0.0.0.0:8889
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, transform]
+      exporters: [otlp_grpc/jaeger]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, transform]
+      exporters: [prometheus]

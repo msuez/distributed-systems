@@ -14,9 +14,10 @@ gateway_port="${PORT:-8088}"
 mkdir -p bin
 (cd apps/auth-service && go build -o ../../bin/auth-service ./cmd/auth-service)
 
-bin/auth-service &
-PORT=8082 node apps/notification-service/src/server.ts &
-PORT="$gateway_port" node apps/api-gateway/src/server.ts &
+# Telemetry is off unless OTEL_EXPORTER_OTLP_ENDPOINT is set, e.g. to the `make observability` Collector.
+OTEL_SERVICE_NAME=auth-service bin/auth-service &
+OTEL_SERVICE_NAME=notification-service PORT=8082 node apps/notification-service/src/server.ts &
+OTEL_SERVICE_NAME=api-gateway PORT="$gateway_port" node apps/api-gateway/src/server.ts &
 # The web app is served over plain HTTP here, so its session cookie cannot be Secure.
-PORT=3000 API_URL="http://localhost:$gateway_port" COOKIE_SECURE=false pnpm --filter webapp dev &
+OTEL_SERVICE_NAME=webapp PORT=3000 API_URL="http://localhost:$gateway_port" COOKIE_SECURE=false pnpm --filter webapp dev &
 wait

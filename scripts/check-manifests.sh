@@ -25,6 +25,8 @@ for pid in "${pids[@]}"; do wait "$pid"; done
 
 helm lint --strict platform/charts/datastores
 helm template datastores platform/charts/datastores -n data > "$out/datastores.yaml"
+helm lint --strict platform/observability
+helm template observability platform/observability -n observability > "$out/observability.yaml"
 for values in platform/values/local/*.yaml; do
   helm lint --strict platform/charts/service -f "$values"
   service=$(basename "$values" .yaml)

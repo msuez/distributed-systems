@@ -16,4 +16,5 @@ infra
 docs
 platform/argocd
 platform/charts
+platform/observability
 platform/values

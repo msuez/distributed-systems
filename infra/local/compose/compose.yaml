@@ -112,3 +112,22 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+  # Telemetry backends, only with `make observability`. Same configuration files as the cluster.
+  otel-collector:
+    profiles: [observability]
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: [--config=/config/config.yaml, --config=/config/overlay.yaml]
+    environment:
+      DD_API_KEY: ${DD_API_KEY:-}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+    volumes:
+      - ../../../platform/observability/files/collector.yaml:/config/config.yaml:ro
+      # With DD_API_KEY set this is collector-datadog.yaml. Without it, the base file again, which changes nothing.
+      - ../../../platform/observability/files/collector${DD_API_KEY:+-datadog}.yaml:/config/overlay.yaml:ro
+    ports: ["127.0.0.1:54318:4318", "127.0.0.1:58889:8889"]
+  jaeger:
+    profiles: [observability]
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    command: [--config=/config/config.yaml]
+    volumes: [../../../platform/observability/files/jaeger.yaml:/config/config.yaml:ro]
+    ports: ["127.0.0.1:56686:16686"]

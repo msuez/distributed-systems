@@ -1,5 +1,5 @@
 COMPOSE := docker compose -f infra/local/compose/compose.yaml
-GO_MODULES := platform/libs/go apps/auth-service
+GO_MODULES := platform/libs/go apps/auth-service apps/logger-sidecar
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
 export REDIS_URL ?= redis://127.0.0.1:56379/0
 export AMQP_URL ?= amqp://ds:local-only@127.0.0.1:56672
@@ -7,7 +7,7 @@ export NOTIFICATION_DATABASE_URL ?= mysql://notification:local-only@127.0.0.1:53
 export KAFKA_BROKERS ?= 127.0.0.1:59092
 export WEB_URL ?= http://localhost:3000
 
-.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration \
+.PHONY: help tools install deps-up deps-down observability check-redaction migrate contracts contracts-check lint test test-integration \
 	test-integration-go test-integration-ts test-e2e dev \
 	cloud cloud-plan manifests cluster aws-access release cluster-down
 
@@ -24,8 +24,14 @@ install: ## Install dependencies and git hooks
 deps-up: ## Start local data stores
 	$(COMPOSE) up -d --wait
 
-deps-down: ## Stop local data stores
-	$(COMPOSE) down
+deps-down: ## Stop local data stores and telemetry backends
+	$(COMPOSE) --profile observability down
+
+observability: ## Start the local Collector (:54318) and Jaeger (http://localhost:56686)
+	$(COMPOSE) --profile observability up -d --wait otel-collector jaeger
+
+check-redaction: observability ## Send secrets to the local Collector and check that Jaeger gets none
+	scripts/check-redaction.sh
 
 migrate: ## Apply the services' database migrations
 	dbmate --url "$(AUTH_DATABASE_URL)" --migrations-dir apps/auth-service/migrations --no-dump-schema up

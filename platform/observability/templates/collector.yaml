@@ -1,0 +1,107 @@
+{{- with .Values.collector }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+  labels:
+    app.kubernetes.io/name: otel-collector
+    app.kubernetes.io/part-of: distributed-systems
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: otel-collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: otel-collector
+        app.kubernetes.io/part-of: distributed-systems
+      annotations:
+        checksum/config: {{ print ($.Files.Get "files/collector.yaml") ($.Files.Get "files/collector-datadog.yaml") | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Uses the Datadog file only when the optional Secret holds a key. An empty file changes nothing.
+        - name: select-exporters
+          image: {{ .initImage }}
+          command:
+            - sh
+            - -ec
+            - |
+              if [ -n "${DD_API_KEY:-}" ]; then cp /config/datadog.yaml /overlay/overlay.yaml
+              else echo '{}' > /overlay/overlay.yaml; fi
+          env:
+            - name: DD_API_KEY
+              valueFrom:
+                secretKeyRef: { name: datadog, key: DD_API_KEY, optional: true }
+          resources:
+            requests: { cpu: 10m, memory: 8Mi }
+            limits: { memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: overlay, mountPath: /overlay }
+      containers:
+        - name: otel-collector
+          image: {{ .image }}
+          args: [--config=/config/config.yaml, --config=/overlay/overlay.yaml]
+          ports:
+            - { name: otlp-http, containerPort: 4318 }
+            - { name: metrics, containerPort: 8889 }
+            - { name: health, containerPort: 13133 }
+          env:
+            - { name: GOMEMLIMIT, value: 200MiB }
+            - name: DD_API_KEY
+              valueFrom:
+                secretKeyRef: { name: datadog, key: DD_API_KEY, optional: true }
+            - name: DD_SITE
+              valueFrom:
+                secretKeyRef: { name: datadog, key: DD_SITE, optional: true }
+          startupProbe:
+            httpGet: { path: /, port: health }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /, port: health }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: health }
+            periodSeconds: 10
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: overlay, mountPath: /overlay, readOnly: true }
+      volumes:
+        - { name: config, configMap: { name: otel-collector } }
+        - { name: overlay, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+  labels:
+    app.kubernetes.io/name: otel-collector
+spec:
+  selector:
+    app.kubernetes.io/name: otel-collector
+  ports:
+    # The tcp- prefix keeps the callers' proxies from parsing the traffic, as with the data stores.
+    - { name: tcp-otlp-http, port: 4318, targetPort: otlp-http }
+    - { name: http-metrics, port: 8889, targetPort: metrics }
+{{- end }}

@@ -31,6 +31,21 @@ route:
   host: ""
   port: http
 
+# Where the application sends traces and metrics (OTLP over HTTP). Logs go to the sidecar.
+telemetry:
+  collectorEndpoint: http://otel-collector.observability:4318
+
+# Runs next to every service and forwards its logs. To send them to Datadog, create a Secret "datadog"
+# with the keys DD_API_KEY and DD_LOGS_ENDPOINT in the namespace, then restart the deployments.
+loggerSidecar:
+  image:
+    repository: localhost/logger-sidecar
+    # Written by scripts/release.sh: the only place, shared by every service.
+    tag: "0000000"
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { memory: 96Mi }
+
 resources:
   requests: { cpu: 25m, memory: 64Mi }
   limits: { memory: 128Mi }

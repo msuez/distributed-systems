@@ -36,6 +36,9 @@ for values in platform/values/local/*.yaml; do
     build "$service" migrations "localhost/$service-migrations:$tag"
   fi
 done
+# One log sidecar image, run by every service.
+sidecar_tag=$(tag_of logger-sidecar)
+build logger-sidecar service "localhost/logger-sidecar:$sidecar_tag"
 kind load docker-image --name "$cluster" "${images[@]}"
 
 # Only now, so a failed build or load leaves no uncommitted change behind.
@@ -43,8 +46,11 @@ for values in platform/values/local/*.yaml; do
   tag=$(tag_of "$(basename "$values" .yaml)")
   sed -i.bak -E "s/^  tag: .*/  tag: \"$tag\"/" "$values" && rm "$values.bak"
 done
+chart=platform/charts/service/values.yaml
+sed -i.bak -E "/^loggerSidecar:/,/tag:/ s/^    tag: .*/    tag: \"$sidecar_tag\"/" "$chart" && rm "$chart.bak"
 
-if [[ -n "$(git status --porcelain -- platform/values/local)" ]]; then
-  git commit -q -m "chore(release): update local image tags" -- platform/values/local
+released=(platform/values/local "$chart")
+if [[ -n "$(git status --porcelain -- "${released[@]}")" ]]; then
+  git commit -q -m "chore(release): update local image tags" -- "${released[@]}"
 fi
 gitea push "$remote" HEAD:main

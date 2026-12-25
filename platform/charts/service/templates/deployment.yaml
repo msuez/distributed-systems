@@ -16,12 +16,17 @@ spec:
     metadata:
       labels:
         {{- include "service.labels" . | nindent 8 }}
+      annotations:
+        # istio-proxy then starts before the log sidecar and stops after it, so last logs still get out.
+        sidecar.istio.io/nativeSidecar: "true"
     spec:
       serviceAccountName: {{ .Release.Name }}
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       securityContext:
         {{- include "service.podSecurity" . | nindent 8 }}
+      initContainers:
+        {{- include "service.loggerSidecar" . | nindent 8 }}
       containers:
         - name: {{ .Release.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -30,13 +35,12 @@ spec:
             - name: {{ .name }}
               containerPort: {{ .port }}
             {{- end }}
-          {{- with .Values.env }}
           env:
-            {{- range $name, $value := . }}
+            {{- include "service.podName" . | nindent 12 }}
+            {{- range $name, $value := include "service.env" . | fromYaml }}
             - name: {{ $name }}
               value: {{ $value | quote }}
             {{- end }}
-          {{- end }}
           {{- if .Values.secret }}
           envFrom:
             - secretRef:

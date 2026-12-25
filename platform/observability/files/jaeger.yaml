@@ -1,0 +1,28 @@
+# Used by the cluster and by compose. Traces live in memory and are lost on restart.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: memory
+extensions:
+  jaeger_storage:
+    backends:
+      memory:
+        memory:
+          max_traces: 5000
+  jaeger_query:
+    storage:
+      traces: memory
+  healthcheckv2:
+    use_v2: true
+    http:
+      endpoint: 0.0.0.0:13133
+service:
+  extensions: [jaeger_storage, jaeger_query, healthcheckv2]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [jaeger_storage_exporter]

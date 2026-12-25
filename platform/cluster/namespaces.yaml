@@ -15,6 +15,14 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 ---
+# Telemetry backends stay outside the mesh, like the data stores.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+---
 apiVersion: v1
 kind: Namespace
 metadata:

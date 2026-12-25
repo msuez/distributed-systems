@@ -1,0 +1,28 @@
+# Merged over collector.yaml when there is a Datadog key. It only adds pipelines, so the ones that feed
+# Jaeger and the Prometheus endpoint stay as they are.
+connectors:
+  # Request, error and latency statistics that Datadog APM computes from spans.
+  datadog/apm: {}
+processors:
+  # Datadog takes delta sums and histograms; the SDKs send cumulative ones.
+  cumulative_to_delta: {}
+exporters:
+  datadog:
+    api:
+      key: ${env:DD_API_KEY}
+      site: ${env:DD_SITE:-datadoghq.com}
+    hostname: distributed-systems-local
+    host_metadata: { enabled: false }
+    sending_queue:
+      queue_size: 1000
+      batch: { flush_timeout: 5s, min_size: 512, max_size: 1024 }
+service:
+  pipelines:
+    traces/datadog:
+      receivers: [otlp]
+      processors: [memory_limiter, transform]
+      exporters: [datadog/apm, datadog]
+    metrics/datadog:
+      receivers: [otlp, datadog/apm]
+      processors: [memory_limiter, transform, cumulative_to_delta]
+      exporters: [datadog]

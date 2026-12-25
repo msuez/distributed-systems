@@ -1,0 +1,16 @@
+collector:
+  image: otel/opentelemetry-collector-contrib:0.167.0
+  # Runs before the Collector and picks its second configuration file. The Collector image has no shell.
+  initImage: busybox:1.37.0
+  # memory_limiter in files/collector.yaml is set below the memory limit.
+  resources:
+    requests: { cpu: 25m, memory: 96Mi }
+    limits: { memory: 256Mi }
+jaeger:
+  image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+  # Public host served by the ingress gateway.
+  host: jaeger.localhost
+  # files/jaeger.yaml bounds how many traces stay in memory.
+  resources:
+    requests: { cpu: 25m, memory: 128Mi }
+    limits: { memory: 384Mi }
