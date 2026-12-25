@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package auth.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "distributed-systems/platform/libs/go/gen/auth/v1;authv1";
 
 // AuthService owns user identity and credentials.
@@ -16,6 +18,29 @@ service AuthService {
   rpc Signup(SignupRequest) returns (SignupResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // Signin exchanges credentials for an access token. RPC key: auth:signin.
+  // Repeating a call is harmless, so it takes no idempotency key.
+  //
+  // The access token is an ES256 JWT with the claims iss=auth-service, aud=api-gateway,
+  // sub=user id, iat, exp (1 hour after iat) and sv=session version, and the header kid.
+  // auth-service publishes the verification keys over HTTP at /.well-known/jwks.json.
+  //
+  // Errors: UNAUTHENTICATED, identical for an unknown email, a wrong password and an inactive
+  // user, so that it does not reveal which emails exist.
+  rpc Signin(SigninRequest) returns (SigninResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // GetProfile returns the user an access token belongs to. RPC key: auth:get-profile.
+  // The caller must have verified the token's signature and claims; user_id is its sub claim and
+  // session_version its sv claim.
+  //
+  // Errors: UNAUTHENTICATED (the user no longer exists or is not active, or session_version is no
+  // longer current).
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message SignupRequest {
@@ -29,6 +54,30 @@ message SignupResponse {
   UserStatus status = 2;
   // True when this is the stored response of an earlier call with the same key.
   bool replayed = 3;
+}
+
+message SigninRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message SigninResponse {
+  string access_token = 1;
+  // When the access token expires; matches its exp claim.
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message GetProfileRequest {
+  string user_id = 1;
+  int32 session_version = 2;
+}
+
+message GetProfileResponse {
+  string user_id = 1;
+  string name = 2;
+  string email = 3;
+  UserStatus status = 4;
+  google.protobuf.Timestamp created_at = 5;
 }
 
 enum UserStatus {

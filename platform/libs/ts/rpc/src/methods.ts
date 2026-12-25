@@ -4,6 +4,8 @@ import { AuthService } from '@ds/contracts/auth/v1/auth_service_pb.js';
 /** Every callable method, as `<service>:<action>`. Add one line per contract method. */
 export const methods = {
   'auth:signup': AuthService.method.signup,
+  'auth:signin': AuthService.method.signin,
+  'auth:get-profile': AuthService.method.getProfile,
 } as const satisfies Record<`${string}:${string}`, DescMethodUnary>;
 
 export type MethodKey = keyof typeof methods;

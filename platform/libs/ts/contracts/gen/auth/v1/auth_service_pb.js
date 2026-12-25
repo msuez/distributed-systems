@@ -3,12 +3,13 @@
 /* eslint-disable */
 
 import { enumDesc, fileDesc, messageDesc, serviceDesc, tsEnum } from "@bufbuild/protobuf/codegenv2";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file auth/v1/auth_service.proto.
  */
 export const file_auth_v1_auth_service = /*@__PURE__*/
-  fileDesc("ChphdXRoL3YxL2F1dGhfc2VydmljZS5wcm90bxIHYXV0aC52MSI+Cg1TaWdudXBSZXF1ZXN0EgwKBG5hbWUYASABKAkSDQoFZW1haWwYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkiWAoOU2lnbnVwUmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoCRIjCgZzdGF0dXMYAiABKA4yEy5hdXRoLnYxLlVzZXJTdGF0dXMSEAoIcmVwbGF5ZWQYAyABKAgqdAoKVXNlclN0YXR1cxIbChdVU0VSX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1VTRVJfU1RBVFVTX1BFTkRJTkcQARIWChJVU0VSX1NUQVRVU19BQ1RJVkUQAhIYChRVU0VSX1NUQVRVU19SRUpFQ1RFRBADMk0KC0F1dGhTZXJ2aWNlEj4KBlNpZ251cBIWLmF1dGgudjEuU2lnbnVwUmVxdWVzdBoXLmF1dGgudjEuU2lnbnVwUmVzcG9uc2UiA5ACAkI5WjdkaXN0cmlidXRlZC1zeXN0ZW1zL3BsYXRmb3JtL2xpYnMvZ28vZ2VuL2F1dGgvdjE7YXV0aHYxYgZwcm90bzM");
+  fileDesc("ChphdXRoL3YxL2F1dGhfc2VydmljZS5wcm90bxIHYXV0aC52MSI+Cg1TaWdudXBSZXF1ZXN0EgwKBG5hbWUYASABKAkSDQoFZW1haWwYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkiWAoOU2lnbnVwUmVzcG9uc2USDwoHdXNlcl9pZBgBIAEoCRIjCgZzdGF0dXMYAiABKA4yEy5hdXRoLnYxLlVzZXJTdGF0dXMSEAoIcmVwbGF5ZWQYAyABKAgiMAoNU2lnbmluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSJWCg5TaWduaW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiPQoRR2V0UHJvZmlsZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIXCg9zZXNzaW9uX3ZlcnNpb24YAiABKAUilwEKEkdldFByb2ZpbGVSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSIwoGc3RhdHVzGAQgASgOMhMuYXV0aC52MS5Vc2VyU3RhdHVzEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKnQKClVzZXJTdGF0dXMSGwoXVVNFUl9TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNVU0VSX1NUQVRVU19QRU5ESU5HEAESFgoSVVNFUl9TVEFUVVNfQUNUSVZFEAISGAoUVVNFUl9TVEFUVVNfUkVKRUNURUQQAzLZAQoLQXV0aFNlcnZpY2USPgoGU2lnbnVwEhYuYXV0aC52MS5TaWdudXBSZXF1ZXN0GhcuYXV0aC52MS5TaWdudXBSZXNwb25zZSIDkAICEj4KBlNpZ25pbhIWLmF1dGgudjEuU2lnbmluUmVxdWVzdBoXLmF1dGgudjEuU2lnbmluUmVzcG9uc2UiA5ACARJKCgpHZXRQcm9maWxlEhouYXV0aC52MS5HZXRQcm9maWxlUmVxdWVzdBobLmF1dGgudjEuR2V0UHJvZmlsZVJlc3BvbnNlIgOQAgFCOVo3ZGlzdHJpYnV0ZWQtc3lzdGVtcy9wbGF0Zm9ybS9saWJzL2dvL2dlbi9hdXRoL3YxO2F1dGh2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * Describes the message auth.v1.SignupRequest.
@@ -23,6 +24,34 @@ export const SignupRequestSchema = /*@__PURE__*/
  */
 export const SignupResponseSchema = /*@__PURE__*/
   messageDesc(file_auth_v1_auth_service, 1);
+
+/**
+ * Describes the message auth.v1.SigninRequest.
+ * Use `create(SigninRequestSchema)` to create a new message.
+ */
+export const SigninRequestSchema = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth_service, 2);
+
+/**
+ * Describes the message auth.v1.SigninResponse.
+ * Use `create(SigninResponseSchema)` to create a new message.
+ */
+export const SigninResponseSchema = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth_service, 3);
+
+/**
+ * Describes the message auth.v1.GetProfileRequest.
+ * Use `create(GetProfileRequestSchema)` to create a new message.
+ */
+export const GetProfileRequestSchema = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth_service, 4);
+
+/**
+ * Describes the message auth.v1.GetProfileResponse.
+ * Use `create(GetProfileResponseSchema)` to create a new message.
+ */
+export const GetProfileResponseSchema = /*@__PURE__*/
+  messageDesc(file_auth_v1_auth_service, 5);
 
 /**
  * Describes the enum auth.v1.UserStatus.

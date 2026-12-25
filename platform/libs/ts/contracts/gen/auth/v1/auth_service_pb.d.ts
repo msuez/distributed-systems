@@ -4,6 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file auth/v1/auth_service.proto.
@@ -65,6 +66,107 @@ export declare type SignupResponse = Message<"auth.v1.SignupResponse"> & {
 export declare const SignupResponseSchema: GenMessage<SignupResponse>;
 
 /**
+ * @generated from message auth.v1.SigninRequest
+ */
+export declare type SigninRequest = Message<"auth.v1.SigninRequest"> & {
+  /**
+   * @generated from field: string email = 1;
+   */
+  email: string;
+
+  /**
+   * @generated from field: string password = 2;
+   */
+  password: string;
+};
+
+/**
+ * Describes the message auth.v1.SigninRequest.
+ * Use `create(SigninRequestSchema)` to create a new message.
+ */
+export declare const SigninRequestSchema: GenMessage<SigninRequest>;
+
+/**
+ * @generated from message auth.v1.SigninResponse
+ */
+export declare type SigninResponse = Message<"auth.v1.SigninResponse"> & {
+  /**
+   * @generated from field: string access_token = 1;
+   */
+  accessToken: string;
+
+  /**
+   * When the access token expires; matches its exp claim.
+   *
+   * @generated from field: google.protobuf.Timestamp expires_at = 2;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message auth.v1.SigninResponse.
+ * Use `create(SigninResponseSchema)` to create a new message.
+ */
+export declare const SigninResponseSchema: GenMessage<SigninResponse>;
+
+/**
+ * @generated from message auth.v1.GetProfileRequest
+ */
+export declare type GetProfileRequest = Message<"auth.v1.GetProfileRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: int32 session_version = 2;
+   */
+  sessionVersion: number;
+};
+
+/**
+ * Describes the message auth.v1.GetProfileRequest.
+ * Use `create(GetProfileRequestSchema)` to create a new message.
+ */
+export declare const GetProfileRequestSchema: GenMessage<GetProfileRequest>;
+
+/**
+ * @generated from message auth.v1.GetProfileResponse
+ */
+export declare type GetProfileResponse = Message<"auth.v1.GetProfileResponse"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string email = 3;
+   */
+  email: string;
+
+  /**
+   * @generated from field: auth.v1.UserStatus status = 4;
+   */
+  status: UserStatus;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 5;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message auth.v1.GetProfileResponse.
+ * Use `create(GetProfileResponseSchema)` to create a new message.
+ */
+export declare const GetProfileResponseSchema: GenMessage<GetProfileResponse>;
+
+/**
  * @generated from enum auth.v1.UserStatus
  */
 export enum UserStatus {
@@ -119,6 +221,39 @@ export declare const AuthService: GenService<{
     methodKind: "unary";
     input: typeof SignupRequestSchema;
     output: typeof SignupResponseSchema;
+  },
+  /**
+   * Signin exchanges credentials for an access token. RPC key: auth:signin.
+   * Repeating a call is harmless, so it takes no idempotency key.
+   *
+   * The access token is an ES256 JWT with the claims iss=auth-service, aud=api-gateway,
+   * sub=user id, iat, exp (1 hour after iat) and sv=session version, and the header kid.
+   * auth-service publishes the verification keys over HTTP at /.well-known/jwks.json.
+   *
+   * Errors: UNAUTHENTICATED, identical for an unknown email, a wrong password and an inactive
+   * user, so that it does not reveal which emails exist.
+   *
+   * @generated from rpc auth.v1.AuthService.Signin
+   */
+  signin: {
+    methodKind: "unary";
+    input: typeof SigninRequestSchema;
+    output: typeof SigninResponseSchema;
+  },
+  /**
+   * GetProfile returns the user an access token belongs to. RPC key: auth:get-profile.
+   * The caller must have verified the token's signature and claims; user_id is its sub claim and
+   * session_version its sv claim.
+   *
+   * Errors: UNAUTHENTICATED (the user no longer exists or is not active, or session_version is no
+   * longer current).
+   *
+   * @generated from rpc auth.v1.AuthService.GetProfile
+   */
+  getProfile: {
+    methodKind: "unary";
+    input: typeof GetProfileRequestSchema;
+    output: typeof GetProfileResponseSchema;
   },
 }>;
 

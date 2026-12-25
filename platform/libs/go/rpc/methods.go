@@ -11,7 +11,9 @@ import (
 
 // methods lists every callable method as "<service>:<action>". Add one line per contract method.
 var methods = map[string]protoreflect.MethodDescriptor{
-	"auth:signup": method(authv1.File_auth_v1_auth_service_proto, "AuthService", "Signup"),
+	"auth:signup":      method(authv1.File_auth_v1_auth_service_proto, "AuthService", "Signup"),
+	"auth:signin":      method(authv1.File_auth_v1_auth_service_proto, "AuthService", "Signin"),
+	"auth:get-profile": method(authv1.File_auth_v1_auth_service_proto, "AuthService", "GetProfile"),
 }
 
 func method(file protoreflect.FileDescriptor, service, name protoreflect.Name) protoreflect.MethodDescriptor {

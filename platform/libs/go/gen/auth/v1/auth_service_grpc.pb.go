@@ -19,7 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthService_Signup_FullMethodName = "/auth.v1.AuthService/Signup"
+	AuthService_Signup_FullMethodName     = "/auth.v1.AuthService/Signup"
+	AuthService_Signin_FullMethodName     = "/auth.v1.AuthService/Signin"
+	AuthService_GetProfile_FullMethodName = "/auth.v1.AuthService/GetProfile"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -36,6 +38,23 @@ type AuthServiceClient interface {
 	// Errors: INVALID_ARGUMENT (bad input), ALREADY_EXISTS (email taken),
 	// FAILED_PRECONDITION (key reused with another request), ABORTED (same key still in progress).
 	Signup(ctx context.Context, in *SignupRequest, opts ...grpc.CallOption) (*SignupResponse, error)
+	// Signin exchanges credentials for an access token. RPC key: auth:signin.
+	// Repeating a call is harmless, so it takes no idempotency key.
+	//
+	// The access token is an ES256 JWT with the claims iss=auth-service, aud=api-gateway,
+	// sub=user id, iat, exp (1 hour after iat) and sv=session version, and the header kid.
+	// auth-service publishes the verification keys over HTTP at /.well-known/jwks.json.
+	//
+	// Errors: UNAUTHENTICATED, identical for an unknown email, a wrong password and an inactive
+	// user, so that it does not reveal which emails exist.
+	Signin(ctx context.Context, in *SigninRequest, opts ...grpc.CallOption) (*SigninResponse, error)
+	// GetProfile returns the user an access token belongs to. RPC key: auth:get-profile.
+	// The caller must have verified the token's signature and claims; user_id is its sub claim and
+	// session_version its sv claim.
+	//
+	// Errors: UNAUTHENTICATED (the user no longer exists or is not active, or session_version is no
+	// longer current).
+	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
 }
 
 type authServiceClient struct {
@@ -56,6 +75,26 @@ func (c *authServiceClient) Signup(ctx context.Context, in *SignupRequest, opts 
 	return out, nil
 }
 
+func (c *authServiceClient) Signin(ctx context.Context, in *SigninRequest, opts ...grpc.CallOption) (*SigninResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SigninResponse)
+	err := c.cc.Invoke(ctx, AuthService_Signin_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProfileResponse)
+	err := c.cc.Invoke(ctx, AuthService_GetProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -70,6 +109,23 @@ type AuthServiceServer interface {
 	// Errors: INVALID_ARGUMENT (bad input), ALREADY_EXISTS (email taken),
 	// FAILED_PRECONDITION (key reused with another request), ABORTED (same key still in progress).
 	Signup(context.Context, *SignupRequest) (*SignupResponse, error)
+	// Signin exchanges credentials for an access token. RPC key: auth:signin.
+	// Repeating a call is harmless, so it takes no idempotency key.
+	//
+	// The access token is an ES256 JWT with the claims iss=auth-service, aud=api-gateway,
+	// sub=user id, iat, exp (1 hour after iat) and sv=session version, and the header kid.
+	// auth-service publishes the verification keys over HTTP at /.well-known/jwks.json.
+	//
+	// Errors: UNAUTHENTICATED, identical for an unknown email, a wrong password and an inactive
+	// user, so that it does not reveal which emails exist.
+	Signin(context.Context, *SigninRequest) (*SigninResponse, error)
+	// GetProfile returns the user an access token belongs to. RPC key: auth:get-profile.
+	// The caller must have verified the token's signature and claims; user_id is its sub claim and
+	// session_version its sv claim.
+	//
+	// Errors: UNAUTHENTICATED (the user no longer exists or is not active, or session_version is no
+	// longer current).
+	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -82,6 +138,12 @@ type UnimplementedAuthServiceServer struct{}
 
 func (UnimplementedAuthServiceServer) Signup(context.Context, *SignupRequest) (*SignupResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Signup not implemented")
+}
+func (UnimplementedAuthServiceServer) Signin(context.Context, *SigninRequest) (*SigninResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Signin not implemented")
+}
+func (UnimplementedAuthServiceServer) GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -122,6 +184,42 @@ func _AuthService_Signup_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_Signin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SigninRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).Signin(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_Signin_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).Signin(ctx, req.(*SigninRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_GetProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).GetProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_GetProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).GetProfile(ctx, req.(*GetProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -132,6 +230,14 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Signup",
 			Handler:    _AuthService_Signup_Handler,
+		},
+		{
+			MethodName: "Signin",
+			Handler:    _AuthService_Signin_Handler,
+		},
+		{
+			MethodName: "GetProfile",
+			Handler:    _AuthService_GetProfile_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
