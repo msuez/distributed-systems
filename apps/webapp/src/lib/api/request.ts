@@ -1,3 +1,4 @@
+import { tracedFetch } from '../telemetry/traced-fetch';
 import { type ApiResult, type ProblemCode, problemCodes } from './contract';
 
 const DEFAULT_API_URL = 'http://localhost:8088';
@@ -30,7 +31,7 @@ const send = async <T>(
 ): Promise<ApiResult<T>> => {
   const base = process.env.API_URL || DEFAULT_API_URL;
   try {
-    const response = await fetch(`${base}${path}`, {
+    const response = await tracedFetch(base, path, {
       ...init,
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),

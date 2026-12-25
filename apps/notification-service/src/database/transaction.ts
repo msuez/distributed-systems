@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PoolConnection, QueryResult } from 'mysql2/promise';
 import { acquire, discard, type Pool } from './pool.ts';
+import { traced } from './traced.ts';
 import { within } from './within.ts';
 
 const STATEMENT_MS = 3000;
@@ -26,7 +27,11 @@ async function attempt<T>(connection: PoolConnection, work: (query: Query) => Pr
   const query: Query = async <R extends QueryResult>(
     sql: string,
     values: (Buffer | string | null)[],
-  ) => (await connection.execute<R>({ sql, timeout: STATEMENT_MS }, values))[0];
+  ) =>
+    traced(
+      sql,
+      async () => (await connection.execute<R>({ sql, timeout: STATEMENT_MS }, values))[0],
+    );
   // Shorter than the statement timeout, so that the server is the one to give up on a lock.
   await connection.query({
     sql: 'SET SESSION innodb_lock_wait_timeout = 2',

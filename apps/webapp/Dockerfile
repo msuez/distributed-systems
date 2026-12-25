@@ -5,8 +5,12 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/webapp/package.json apps/webapp/
+COPY platform/libs/ts/telemetry/package.json platform/libs/ts/telemetry/
 RUN pnpm install --frozen-lockfile --filter 'webapp...'
+COPY platform/libs/ts/telemetry platform/libs/ts/telemetry
 COPY apps/webapp apps/webapp
+# The browser tests reach into the gateway's sources, and the build would type-check them.
+RUN rm -rf apps/webapp/e2e
 RUN pnpm --filter webapp build
 
 FROM node:24-alpine AS service

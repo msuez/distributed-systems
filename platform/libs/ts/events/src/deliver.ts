@@ -1,7 +1,7 @@
-import { errorFields, withDeadline } from '@ds/messaging/shared';
+import { errorFields, recordProcessed, traceProcess, withDeadline } from '@ds/messaging/shared';
 import type { Message } from '@platformatic/kafka';
 import { pause } from './pause.ts';
-import { messageIdOf } from './record.ts';
+import { type Job, messageIdOf } from './record.ts';
 import { retryDelay, type Schedule } from './schedule.ts';
 import type { Logger } from './types.ts';
 
@@ -9,7 +9,7 @@ export interface Delivering {
   schedule: Schedule;
   handlerTimeoutMs: number;
   logger: Logger;
-  jobFor: (record: Message) => ((signal: AbortSignal) => Promise<void>) | undefined;
+  jobFor: (record: Message) => Job | undefined;
   deadLetter: (record: Message) => Promise<void>;
 }
 
@@ -30,8 +30,19 @@ export async function deliver(record: Message, options: Delivering, signal: Abor
   const started = performance.now();
   while (job) {
     attempt++;
+    const delivery = {
+      system: 'kafka' as const,
+      destination: record.topic,
+      messageId: fields.messageId,
+      // How many attempts came before, as the Go services count.
+      attempt: attempt - 1,
+      parent: job.parent,
+    };
     try {
-      await withDeadline(options.handlerTimeoutMs, 'handler', job);
+      await traceProcess(delivery, () =>
+        withDeadline(options.handlerTimeoutMs, 'handler', job.run),
+      );
+      recordProcessed(record.topic, 'ok');
       return true;
     } catch (error) {
       const wait = retryDelay(schedule, attempt - 1, performance.now() - started);
@@ -39,6 +50,7 @@ export async function deliver(record: Message, options: Delivering, signal: Abor
         logger.error({ ...fields, attempt, ...errorFields(error) }, 'event given up');
         break;
       }
+      recordProcessed(record.topic, 'retry');
       logger.warn({ ...fields, attempt, ...errorFields(error) }, 'event not handled, will retry');
       if (!(await pause(wait, signal))) return false;
     }
@@ -48,6 +60,7 @@ export async function deliver(record: Message, options: Delivering, signal: Abor
     if (signal.aborted) return false;
     try {
       await options.deadLetter(record);
+      recordProcessed(record.topic, 'dead');
       logger.warn({ ...fields, attempt }, 'event moved to the dead topic');
       return true;
     } catch (error) {

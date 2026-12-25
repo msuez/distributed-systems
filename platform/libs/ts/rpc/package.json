@@ -12,6 +12,7 @@
     "@connectrpc/connect": "2.4.2",
     "@connectrpc/connect-node": "2.4.2",
     "@ds/contracts": "workspace:*",
+    "@ds/telemetry": "workspace:*",
     "@opentelemetry/api": "^1.9.0",
     "cockatiel": "4.0.0"
   }

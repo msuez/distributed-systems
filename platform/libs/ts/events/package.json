@@ -17,5 +17,8 @@
     "@ds/messaging": "workspace:*",
     "@opentelemetry/api": "^1.9.0",
     "@platformatic/kafka": "2.24.0"
+  },
+  "devDependencies": {
+    "@ds/telemetry": "workspace:*"
   }
 }

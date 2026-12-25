@@ -13,6 +13,8 @@ const securityHeaders = [
 const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: repoRoot,
+  // Shared source in TypeScript, which Next has to compile.
+  transpilePackages: ['@ds/telemetry'],
   turbopack: { root: repoRoot },
   poweredByHeader: false,
   // Development logs would print action arguments, which include emails.

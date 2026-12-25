@@ -8,6 +8,7 @@ import { withDeadline } from './deadline.ts';
 import type { DeliveryOptions } from './delivery.ts';
 import { errorFields } from './error-fields.ts';
 import { createPublisher } from './publisher.ts';
+import { tracePublish } from './telemetry.ts';
 import type { Messaging, MessagingOptions } from './types.ts';
 
 const RETRY_DELAYS_MS = [1000, 5000, 30_000] as const;
@@ -45,15 +46,17 @@ export function connectMessaging({ url, logger, testing = {} }: MessagingOptions
 
   return {
     async rpcAsyncRequest(key, body, { messageId = randomUUIDv7() } = {}) {
-      const schema = commandSchema(key);
-      const carrier: Record<string, string> = {};
-      propagation.inject(context.active(), carrier);
-      // The wire protocol has no other trace header, whatever the registered propagator writes.
-      const { traceparent } = carrier;
-      const headers: Record<string, string> = traceparent ? { traceparent } : {};
-      const bytes = Buffer.from(toBinary(schema, create(schema, body)));
-      const service = nameOf(commandTargetOf(key));
-      await publisher.send(service, '', { messageId, type: key, headers }, bytes);
+      await tracePublish({ system: 'rabbitmq', destination: key, messageId }, async () => {
+        const schema = commandSchema(key);
+        const carrier: Record<string, string> = {};
+        propagation.inject(context.active(), carrier);
+        // The wire protocol has no other trace header, whatever the registered propagator writes.
+        const { traceparent } = carrier;
+        const headers: Record<string, string> = traceparent ? { traceparent } : {};
+        const bytes = Buffer.from(toBinary(schema, create(schema, body)));
+        const service = nameOf(commandTargetOf(key));
+        await publisher.send(service, '', { messageId, type: key, headers }, bytes);
+      });
     },
     consume(service, handlers, { neverDeadLetter = [] } = {}) {
       const options = {

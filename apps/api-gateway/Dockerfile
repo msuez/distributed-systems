@@ -6,6 +6,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api-gateway/package.json apps/api-gateway/
 COPY platform/libs/ts/contracts/package.json platform/libs/ts/contracts/
 COPY platform/libs/ts/rpc/package.json platform/libs/ts/rpc/
+COPY platform/libs/ts/telemetry/package.json platform/libs/ts/telemetry/
 RUN pnpm install --frozen-lockfile --prod --filter 'api-gateway...'
 
 FROM node:24-alpine AS service

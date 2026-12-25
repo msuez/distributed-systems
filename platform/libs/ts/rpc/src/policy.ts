@@ -42,12 +42,13 @@ export function createPolicy() {
     backoff: new ExponentialBackoff({ ...limits.backoffMs, generator: fullJitterGenerator }),
   });
 
-  return async <T>(retryable: boolean, call: () => Promise<T>): Promise<T> => {
+  const execute = async <T>(retryable: boolean, call: () => Promise<T>): Promise<T> => {
     const policy = wrap(inFlight, retryable ? retries : noop, breaker);
     const outcome = await policy.execute(() => asOutcome(call));
     if ('error' in outcome) throw outcome.error;
     return outcome.value;
   };
+  return Object.assign(execute, { state: () => breaker.state });
 }
 
 /** Returns other errors as values, because the breaker only counts calls that settle as success. */

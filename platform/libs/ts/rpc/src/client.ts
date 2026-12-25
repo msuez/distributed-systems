@@ -6,7 +6,7 @@ import {
   createClient,
   type Transport,
 } from '@connectrpc/connect';
-import { context, propagation } from '@opentelemetry/api';
+import { observeCircuit } from './circuit-metric.ts';
 import { toRpcError } from './errors.ts';
 import {
   type MethodKey,
@@ -31,6 +31,7 @@ export function createRpc(transports: Record<Target, Transport>) {
     MethodKey,
     ReturnType<typeof createPolicy>
   >;
+  for (const key of keys) observeCircuit(key, policies[key].state);
 
   async function rpcRequest<K extends MethodKey>(
     key: K,
@@ -45,7 +46,6 @@ export function createRpc(transports: Record<Target, Transport>) {
     }
 
     const headers = new Headers(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {});
-    propagation.inject(context.active(), headers, { set: (h, name, value) => h.set(name, value) });
 
     const client: unknown = createClient(method.parent, transports[target]);
     const call = (client as Record<string, Call>)[method.localName] as Call;

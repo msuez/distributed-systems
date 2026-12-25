@@ -7,6 +7,7 @@ import { docs, validateRequests } from './http/contract.ts';
 import { handleErrors, handleNotFound } from './http/errors.ts';
 import { type RateLimits, rateLimits } from './http/rate-limit.ts';
 import { requestLog } from './http/request-log.ts';
+import { traceRequests } from './http/telemetry.ts';
 import { userRoutes } from './users/routes.ts';
 
 export interface Dependencies {
@@ -26,6 +27,7 @@ export function createApp(dependencies: Dependencies) {
     res.sendStatus(200);
   });
   app.use('/docs', docs);
+  app.use(traceRequests);
   app.use(requestLog(dependencies.logger));
   app.use(rateLimits(dependencies.rateLimits));
   app.use(express.json({ limit: '16kb' }));

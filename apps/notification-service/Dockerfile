@@ -8,6 +8,7 @@ COPY platform/libs/ts/contracts/package.json platform/libs/ts/contracts/
 COPY platform/libs/ts/events/package.json platform/libs/ts/events/
 COPY platform/libs/ts/messaging/package.json platform/libs/ts/messaging/
 COPY platform/libs/ts/rpc/package.json platform/libs/ts/rpc/
+COPY platform/libs/ts/telemetry/package.json platform/libs/ts/telemetry/
 RUN pnpm install --frozen-lockfile --prod --filter 'notification-service...'
 
 FROM ghcr.io/amacneil/dbmate:2.39.0 AS migrations
