@@ -6,6 +6,7 @@ ports:
 env:
   PORT: "8080"
   AUTH_SERVICE_URL: http://auth-service:50051
+  AUTH_JWKS_URL: http://auth-service:8081/.well-known/jwks.json
 route:
   host: api.localhost
 resources:

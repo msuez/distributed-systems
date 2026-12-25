@@ -3,7 +3,10 @@ import type { Logger } from 'pino';
 
 /** The path template from the contract, never the URL, because paths can carry tokens. */
 const contractRoute = (req: Request) =>
-  (req as { openapi?: { openApiRoute?: string } }).openapi?.openApiRoute ?? 'unmatched';
+  (req as { openapi?: { openApiRoute?: string } }).openapi?.openApiRoute ??
+  // A rate-limited request stops before the validator; its registered path is a template too.
+  (req.route as { path?: string } | undefined)?.path ??
+  'unmatched';
 
 export const requestLog =
   (logger: Logger): RequestHandler =>

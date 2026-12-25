@@ -2,8 +2,10 @@ import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
 import type { Logger } from 'pino';
 import { notFound, type Problem, toProblem } from './problem.ts';
 
-const send = (res: Response, problem: Problem) =>
+const send = (res: Response, problem: Problem) => {
+  if (problem.status === 401) res.set('WWW-Authenticate', 'Bearer');
   res.status(problem.status).type('application/problem+json').send(JSON.stringify(problem));
+};
 
 export const handleNotFound: RequestHandler = (_req, res) => {
   send(res, notFound);

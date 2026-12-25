@@ -1,0 +1,30 @@
+import { Router } from 'express';
+import { type AugmentedRequest, rateLimit } from 'express-rate-limit';
+import { httpError } from './problem.ts';
+
+export interface RateLimits {
+  signin: number;
+  signup: number;
+}
+
+const windowMs = 60_000;
+
+// Counts live in this process, so the real limit is this one multiplied by the replica count.
+// The default key is the client IP, with IPv6 addresses grouped by subnet.
+const perMinute = (limit: number) =>
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: false,
+    legacyHeaders: false,
+    handler: (req, res, next) => {
+      const resetAt = (req as AugmentedRequest).rateLimit?.resetTime?.getTime();
+      const waitMs = resetAt ? resetAt - Date.now() : windowMs;
+      res.set('Retry-After', String(Math.max(1, Math.ceil(waitMs / 1_000))));
+      next(httpError(429));
+    },
+  });
+
+/** Mounted ahead of body parsing and validation, so refused requests cost as little as possible. */
+export const rateLimits = ({ signin = 10, signup = 30 }: Partial<RateLimits> = {}) =>
+  Router().post('/auth/signin', perMinute(signin)).post('/auth/signup', perMinute(signup));

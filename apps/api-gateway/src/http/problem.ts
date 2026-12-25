@@ -10,15 +10,31 @@ const problem = (status: number, code: string, title: string): Problem => ({ tit
 
 const internal = problem(500, 'internal_error', 'Something went wrong');
 export const notFound = problem(404, 'not_found', 'Not found');
+const unavailable = problem(503, 'service_unavailable', 'Try again in a moment');
+/** One generic title, so a caller cannot tell which check failed. */
+const unauthenticated = problem(401, 'unauthenticated', 'Authentication required');
+
+const rateLimited = problem(429, 'rate_limited', 'Too many requests');
+
+/** Statuses whose answer never depends on the error's message. */
+const byStatus: Record<number, Problem> = {
+  401: unauthenticated,
+  404: notFound,
+  429: rateLimited,
+  503: unavailable,
+};
+
+export const httpError = (status: 401 | 429 | 503, cause?: unknown) =>
+  Object.assign(new Error(`HTTP ${status}`, { cause }), { status });
 
 /** Uses the service's message only for errors the client can correct. */
 export function toProblem(error: unknown): Problem {
   if (error instanceof ConnectError) return fromRpc(error);
   const { status, message } = error as { status?: unknown; message?: unknown };
-  if (status === 404) return notFound;
-  if (typeof status === 'number' && status >= 400 && status < 500) {
-    return problem(status, 'invalid_request', String(message));
-  }
+  if (typeof status !== 'number') return internal;
+  const fixed = byStatus[status];
+  if (fixed) return fixed;
+  if (status >= 400 && status < 500) return problem(status, 'invalid_request', String(message));
   return internal;
 }
 
@@ -35,7 +51,10 @@ function fromRpc({ code, rawMessage }: ConnectError): Problem {
     case Code.Unavailable:
     case Code.DeadlineExceeded:
     case Code.ResourceExhausted:
-      return problem(503, 'service_unavailable', 'Try again in a moment');
+    case Code.Canceled:
+      return unavailable;
+    case Code.Unauthenticated:
+      return unauthenticated;
     default:
       return internal;
   }
