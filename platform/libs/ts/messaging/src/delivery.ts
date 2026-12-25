@@ -27,7 +27,7 @@ function jobFor(message: AsyncMessage, handlers: DeliveryOptions['handlers']) {
   if (!handler) return undefined;
   try {
     const body = fromBinary(commandSchema(type as CommandKey), rawBody);
-    return () => handler(body, { messageId });
+    return (signal: AbortSignal) => handler(body, { messageId, signal });
   } catch {
     return undefined;
   }
@@ -45,7 +45,9 @@ export function createDeliveryHandler(options: DeliveryOptions) {
     if (job) {
       const trace = propagation.extract(ROOT_CONTEXT, headers);
       try {
-        await withDeadline(options.handlerTimeoutMs, 'handler', () => context.with(trace, job));
+        await withDeadline(options.handlerTimeoutMs, 'handler', (signal) =>
+          context.with(trace, job, undefined, signal),
+        );
         return ConsumerStatus.ACK;
       } catch (error) {
         failure = errorFields(error);

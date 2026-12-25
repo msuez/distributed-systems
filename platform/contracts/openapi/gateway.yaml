@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Distributed Systems API
-  version: 0.3.0
+  version: 0.4.0
   description: Public HTTP API served by api-gateway.
 servers:
   - url: /
@@ -65,6 +65,71 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "413": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /auth/recovery:
+    post:
+      tags: [auth]
+      operationId: requestRecovery
+      summary: Request a password recovery link
+      description: >-
+        Emails a link to choose a new password if the address belongs to an active user. The response
+        is the same if it does not. A user gets at most one link every 5 minutes.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecoveryRequest" }
+      responses:
+        "202":
+          description: Request accepted
+          headers:
+            Idempotency-Replayed:
+              description: Present and `true` when the response is a stored one.
+              schema: { type: string, enum: ["true"] }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /auth/recovery/{rescue_token}:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Choose a new password
+      description: >-
+        Sets the password of the user the token was sent to and ends all their sessions. A token works
+        for 15 minutes, and only until the password is changed. One that does not work gets a 404.
+        Retrying with the same `Idempotency-Key` and body returns the original response.
+      parameters:
+        - name: rescue_token
+          in: path
+          required: true
+          description: The token of the emailed link.
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordReset" }
+      responses:
+        "204":
+          description: Password changed
+          headers:
+            Idempotency-Replayed:
+              description: Present and `true` when the response is a stored one.
+              schema: { type: string, enum: ["true"] }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
@@ -205,6 +270,18 @@ components:
         accessToken: { type: string }
         tokenType: { type: string, enum: [Bearer] }
         expiresAt: { type: string, format: date-time }
+    RecoveryRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, minLength: 3, maxLength: 254, examples: [ada@example.com] }
+    PasswordReset:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: { type: string, format: password, minLength: 10, maxLength: 128 }
     UserProfile:
       type: object
       required: [id, name, email, status, createdAt]

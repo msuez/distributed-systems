@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package notification.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "distributed-systems/platform/libs/go/gen/notification/v1;notificationv1";
 
 // NotificationCommandService lists the commands notification-service consumes.
@@ -23,6 +25,14 @@ service NotificationCommandService {
   rpc DeleteContact(DeleteContactRequest) returns (DeleteContactResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // SendRecovery emails a user the link to choose a new password.
+  // Command key: notification:send-recovery. It has no reply.
+  //
+  // Nothing is sent once the token has expired or when the user has no contact.
+  rpc SendRecovery(SendRecoveryRequest) returns (SendRecoveryResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
 
 message CreateContactRequest {
@@ -38,3 +48,12 @@ message DeleteContactRequest {
 }
 
 message DeleteContactResponse {}
+
+message SendRecoveryRequest {
+  string user_id = 1;
+  // A credential: never log it.
+  string rescue_token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message SendRecoveryResponse {}

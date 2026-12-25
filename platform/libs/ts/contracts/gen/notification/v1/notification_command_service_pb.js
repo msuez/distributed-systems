@@ -3,12 +3,13 @@
 /* eslint-disable */
 
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file notification/v1/notification_command_service.proto.
  */
 export const file_notification_v1_notification_command_service = /*@__PURE__*/
-  fileDesc("CjJub3RpZmljYXRpb24vdjEvbm90aWZpY2F0aW9uX2NvbW1hbmRfc2VydmljZS5wcm90bxIPbm90aWZpY2F0aW9uLnYxIkQKFENyZWF0ZUNvbnRhY3RSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCSIXChVDcmVhdGVDb250YWN0UmVzcG9uc2UiJwoURGVsZXRlQ29udGFjdFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSIXChVEZWxldGVDb250YWN0UmVzcG9uc2Uy5gEKGk5vdGlmaWNhdGlvbkNvbW1hbmRTZXJ2aWNlEmMKDUNyZWF0ZUNvbnRhY3QSJS5ub3RpZmljYXRpb24udjEuQ3JlYXRlQ29udGFjdFJlcXVlc3QaJi5ub3RpZmljYXRpb24udjEuQ3JlYXRlQ29udGFjdFJlc3BvbnNlIgOQAgISYwoNRGVsZXRlQ29udGFjdBIlLm5vdGlmaWNhdGlvbi52MS5EZWxldGVDb250YWN0UmVxdWVzdBomLm5vdGlmaWNhdGlvbi52MS5EZWxldGVDb250YWN0UmVzcG9uc2UiA5ACAkJJWkdkaXN0cmlidXRlZC1zeXN0ZW1zL3BsYXRmb3JtL2xpYnMvZ28vZ2VuL25vdGlmaWNhdGlvbi92MTtub3RpZmljYXRpb252MWIGcHJvdG8z");
+  fileDesc("CjJub3RpZmljYXRpb24vdjEvbm90aWZpY2F0aW9uX2NvbW1hbmRfc2VydmljZS5wcm90bxIPbm90aWZpY2F0aW9uLnYxIkQKFENyZWF0ZUNvbnRhY3RSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCSIXChVDcmVhdGVDb250YWN0UmVzcG9uc2UiJwoURGVsZXRlQ29udGFjdFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSIXChVEZWxldGVDb250YWN0UmVzcG9uc2UibAoTU2VuZFJlY292ZXJ5UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEhQKDHJlc2N1ZV90b2tlbhgCIAEoCRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIWChRTZW5kUmVjb3ZlcnlSZXNwb25zZTLIAgoaTm90aWZpY2F0aW9uQ29tbWFuZFNlcnZpY2USYwoNQ3JlYXRlQ29udGFjdBIlLm5vdGlmaWNhdGlvbi52MS5DcmVhdGVDb250YWN0UmVxdWVzdBomLm5vdGlmaWNhdGlvbi52MS5DcmVhdGVDb250YWN0UmVzcG9uc2UiA5ACAhJjCg1EZWxldGVDb250YWN0EiUubm90aWZpY2F0aW9uLnYxLkRlbGV0ZUNvbnRhY3RSZXF1ZXN0GiYubm90aWZpY2F0aW9uLnYxLkRlbGV0ZUNvbnRhY3RSZXNwb25zZSIDkAICEmAKDFNlbmRSZWNvdmVyeRIkLm5vdGlmaWNhdGlvbi52MS5TZW5kUmVjb3ZlcnlSZXF1ZXN0GiUubm90aWZpY2F0aW9uLnYxLlNlbmRSZWNvdmVyeVJlc3BvbnNlIgOQAgJCSVpHZGlzdHJpYnV0ZWQtc3lzdGVtcy9wbGF0Zm9ybS9saWJzL2dvL2dlbi9ub3RpZmljYXRpb24vdjE7bm90aWZpY2F0aW9udjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * Describes the message notification.v1.CreateContactRequest.
@@ -37,6 +38,20 @@ export const DeleteContactRequestSchema = /*@__PURE__*/
  */
 export const DeleteContactResponseSchema = /*@__PURE__*/
   messageDesc(file_notification_v1_notification_command_service, 3);
+
+/**
+ * Describes the message notification.v1.SendRecoveryRequest.
+ * Use `create(SendRecoveryRequestSchema)` to create a new message.
+ */
+export const SendRecoveryRequestSchema = /*@__PURE__*/
+  messageDesc(file_notification_v1_notification_command_service, 4);
+
+/**
+ * Describes the message notification.v1.SendRecoveryResponse.
+ * Use `create(SendRecoveryResponseSchema)` to create a new message.
+ */
+export const SendRecoveryResponseSchema = /*@__PURE__*/
+  messageDesc(file_notification_v1_notification_command_service, 5);
 
 /**
  * NotificationCommandService lists the commands notification-service consumes.

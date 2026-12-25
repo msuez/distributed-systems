@@ -11,7 +11,7 @@ import { commandHandlers } from './presentation/command-handlers.ts';
 
 const PURGE_EVERY_MS = 60 * 60 * 1000;
 
-/** Wires the context: starts consuming its commands and cleaning its inbox. */
+/** Wires the context: starts cleaning its inbox and returns the handlers of its commands. */
 export function registerContacts(dependencies: {
   pool: Pool;
   messaging: Messaging;
@@ -20,13 +20,9 @@ export function registerContacts(dependencies: {
   const { pool, messaging, logger } = dependencies;
   const work = mysqlUnitOfWork(pool);
   const create = createContact(work, brokerReplies(messaging));
-  // The compensation of a failed signup: giving it up would leave a name and an email stored.
-  messaging.consume('notification', commandHandlers({ create, erase: deleteContact(work) }), {
-    neverDeadLetter: ['notification:delete-contact'],
-  });
-
   const purge = purgeInbox(work);
   const cleanUp = () =>
     purge().catch((error: Error) => logger.warn({ errorName: error.name }, 'inbox cleanup failed'));
   setInterval(cleanUp, PURGE_EVERY_MS).unref();
+  return commandHandlers({ create, erase: deleteContact(work) });
 }

@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: Commands
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Asynchronous commands between services on RabbitMQ. The message schemas are the protobuf files in
     ../proto, which are the source of truth; the command registries map each key to its message.
@@ -23,7 +23,7 @@ info:
       goes to S.commands.dead. Exception: notification:delete-contact undoes a failed registration, so
       it keeps going through the 30s queue, with x-attempt "3", until it succeeds.
     The original is acked only after the republish is confirmed. Delivery is at least once, so every
-    consumer is idempotent. Logs carry type, message_id and attempt, never bodies, emails or names.
+    consumer is idempotent. Logs carry type, message_id and attempt, never bodies, emails, names or tokens.
 defaultContentType: application/protobuf
 servers:
   cluster:
@@ -119,6 +119,7 @@ channels:
     messages:
       CreateContact: { $ref: "#/components/messages/CreateContact" }
       DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+      SendRecovery: { $ref: "#/components/messages/SendRecovery" }
     bindings:
       amqp:
         is: queue
@@ -136,6 +137,7 @@ channels:
     messages:
       CreateContact: { $ref: "#/components/messages/CreateContact" }
       DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+      SendRecovery: { $ref: "#/components/messages/SendRecovery" }
     bindings:
       amqp:
         is: queue
@@ -159,6 +161,7 @@ channels:
     messages:
       CreateContact: { $ref: "#/components/messages/CreateContact" }
       DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+      SendRecovery: { $ref: "#/components/messages/SendRecovery" }
     bindings:
       amqp:
         is: queue
@@ -182,6 +185,7 @@ channels:
     messages:
       CreateContact: { $ref: "#/components/messages/CreateContact" }
       DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+      SendRecovery: { $ref: "#/components/messages/SendRecovery" }
     bindings:
       amqp:
         is: queue
@@ -205,6 +209,7 @@ channels:
     messages:
       CreateContact: { $ref: "#/components/messages/CreateContact" }
       DeleteContact: { $ref: "#/components/messages/DeleteContact" }
+      SendRecovery: { $ref: "#/components/messages/SendRecovery" }
     bindings:
       amqp:
         is: queue
@@ -232,6 +237,12 @@ operations:
     summary: notification-service erases a contact. No reply.
     channel: { $ref: "#/channels/notificationCommands" }
     messages: [{ $ref: "#/channels/notificationCommands/messages/DeleteContact" }]
+    bindings: *consume
+  sendRecovery:
+    action: receive
+    summary: notification-service emails the link to choose a new password. No reply.
+    channel: { $ref: "#/channels/notificationCommands" }
+    messages: [{ $ref: "#/channels/notificationCommands/messages/SendRecovery" }]
     bindings: *consume
   contactCreated:
     action: receive
@@ -283,6 +294,19 @@ components:
         format: binary
         description: Binary protobuf notification.v1.DeleteContactRequest (user_id).
       x-protobuf-message: notification.v1.DeleteContactRequest
+    SendRecovery:
+      name: notification:send-recovery
+      summary: |
+        Carries a rescue token, so auth-service does not store it: it is created when the command is
+        published, and only its hash is kept. A retry by auth-service creates another token.
+      traits: [{ $ref: "#/components/messageTraits/command" }]
+      bindings:
+        amqp: { messageType: notification:send-recovery, bindingVersion: 0.3.0 }
+      payload:
+        type: string
+        format: binary
+        description: Binary protobuf notification.v1.SendRecoveryRequest (user_id, rescue_token, expires_at).
+      x-protobuf-message: notification.v1.SendRecoveryRequest
     ContactCreated:
       name: auth:contact-created
       traits: [{ $ref: "#/components/messageTraits/command" }]

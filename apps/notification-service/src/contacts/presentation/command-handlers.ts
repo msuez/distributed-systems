@@ -5,7 +5,10 @@ import type { deleteContact } from '../application/delete-contact.ts';
 export const commandHandlers = (useCases: {
   create: ReturnType<typeof createContact>;
   erase: ReturnType<typeof deleteContact>;
-}): Handlers<'notification'> => ({
+}): Pick<
+  Handlers<'notification'>,
+  'notification:create-contact' | 'notification:delete-contact'
+> => ({
   'notification:create-contact': ({ userId, name, email }, { messageId }) =>
     useCases.create({ messageId, userId, name, email }),
   'notification:delete-contact': ({ userId }, { messageId }) =>

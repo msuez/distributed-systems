@@ -1,6 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testBroker } from './testing/broker.ts';
+import { notificationHandlers } from './testing/handlers.ts';
 
 const userId = '0199a1b2-0000-7000-8000-000000000001';
 let broker: Awaited<ReturnType<typeof testBroker>>;
@@ -24,13 +25,15 @@ const fromDead = () =>
 function consume(handler: (attempt: number) => Promise<void>, handlerTimeoutMs?: number) {
   const messaging = broker.connect(handlerTimeoutMs ? { testing: { handlerTimeoutMs } } : {});
   const seen: { messageId: string; at: number }[] = [];
-  messaging.consume('notification', {
-    'notification:create-contact': async () => {},
-    'notification:delete-contact': async (_body, { messageId }) => {
-      seen.push({ messageId, at: Date.now() });
-      await handler(seen.length);
-    },
-  });
+  messaging.consume(
+    'notification',
+    notificationHandlers({
+      'notification:delete-contact': async (_body, { messageId }) => {
+        seen.push({ messageId, at: Date.now() });
+        await handler(seen.length);
+      },
+    }),
+  );
   return { messaging, seen };
 }
 
@@ -73,6 +76,23 @@ describe('a failing handler', () => {
     }, 100);
     await messaging.rpcAsyncRequest('notification:delete-contact', { userId });
     await vi.waitFor(() => expect(seen).toHaveLength(2), { timeout: 1500 });
+  });
+
+  it('aborts the signal of an attempt that took too long, and of no other', async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const messaging = broker.connect({ testing: { handlerTimeoutMs: 100 } });
+    messaging.consume(
+      'notification',
+      notificationHandlers({
+        'notification:delete-contact': async (_body, { signal }) => {
+          signals.push(signal);
+          if (signals.length === 1) await new Promise((resolve) => setTimeout(resolve, 500));
+        },
+      }),
+    );
+    await messaging.rpcAsyncRequest('notification:delete-contact', { userId });
+    await vi.waitFor(() => expect(signals).toHaveLength(2), { timeout: 10_000 });
+    expect(signals.map((signal) => signal?.aborted)).toEqual([true, false]);
   });
 
   it('never runs more than 10 handlers at once', async () => {

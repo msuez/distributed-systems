@@ -6,7 +6,7 @@ export interface Contacts {
 export interface Notifications {
   exists(messageId: string): Promise<boolean>;
   /** Recording one twice changes nothing. */
-  record(notification: { id: string; userId: string; kind: 'welcome' }): Promise<void>;
+  record(notification: { id: string; userId: string; kind: 'welcome' | 'recovery' }): Promise<void>;
 }
 
 export interface Mailer {

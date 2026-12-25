@@ -1,8 +1,8 @@
 import { connectMessaging } from '@ds/messaging';
 import { pino } from 'pino';
 import { createApp } from './app.ts';
+import { consumeCommands } from './commands.ts';
 import { readConfig } from './config.ts';
-import { registerContacts } from './contacts/module.ts';
 import { closePool, createPool, ping } from './database/pool.ts';
 import { smtpEmulator } from './notifications/infrastructure/smtp-emulator.ts';
 import { registerNotifications } from './notifications/module.ts';
@@ -11,13 +11,14 @@ const config = readConfig(process.env);
 const logger = pino({ base: { service: 'notification-service' } });
 const pool = createPool(config.databaseUrl);
 const messaging = connectMessaging({ url: config.amqpUrl, logger });
-registerContacts({ pool, messaging, logger });
+const mailer = smtpEmulator();
+consumeCommands({ pool, messaging, logger, mailer, webUrl: config.webUrl });
 const events = registerNotifications({
   pool,
   brokers: config.kafkaBrokers,
   webUrl: config.webUrl,
   logger,
-  mailer: smtpEmulator(),
+  mailer,
 });
 
 const server = createApp(() => ping(pool)).listen(config.port, (error) => {

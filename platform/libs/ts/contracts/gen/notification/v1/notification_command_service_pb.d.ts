@@ -4,6 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file notification/v1/notification_command_service.proto.
@@ -77,6 +78,46 @@ export declare type DeleteContactResponse = Message<"notification.v1.DeleteConta
 export declare const DeleteContactResponseSchema: GenMessage<DeleteContactResponse>;
 
 /**
+ * @generated from message notification.v1.SendRecoveryRequest
+ */
+export declare type SendRecoveryRequest = Message<"notification.v1.SendRecoveryRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * A credential: never log it.
+   *
+   * @generated from field: string rescue_token = 2;
+   */
+  rescueToken: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 3;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message notification.v1.SendRecoveryRequest.
+ * Use `create(SendRecoveryRequestSchema)` to create a new message.
+ */
+export declare const SendRecoveryRequestSchema: GenMessage<SendRecoveryRequest>;
+
+/**
+ * @generated from message notification.v1.SendRecoveryResponse
+ */
+export declare type SendRecoveryResponse = Message<"notification.v1.SendRecoveryResponse"> & {
+};
+
+/**
+ * Describes the message notification.v1.SendRecoveryResponse.
+ * Use `create(SendRecoveryResponseSchema)` to create a new message.
+ */
+export declare const SendRecoveryResponseSchema: GenMessage<SendRecoveryResponse>;
+
+/**
  * NotificationCommandService lists the commands notification-service consumes.
  *
  * Commands are asynchronous: they travel on RabbitMQ, not gRPC, and the request is the message body.
@@ -109,6 +150,19 @@ export declare const NotificationCommandService: GenService<{
     methodKind: "unary";
     input: typeof DeleteContactRequestSchema;
     output: typeof DeleteContactResponseSchema;
+  },
+  /**
+   * SendRecovery emails a user the link to choose a new password.
+   * Command key: notification:send-recovery. It has no reply.
+   *
+   * Nothing is sent once the token has expired or when the user has no contact.
+   *
+   * @generated from rpc notification.v1.NotificationCommandService.SendRecovery
+   */
+  sendRecovery: {
+    methodKind: "unary";
+    input: typeof SendRecoveryRequestSchema;
+    output: typeof SendRecoveryResponseSchema;
   },
 }>;
 

@@ -625,6 +625,193 @@ func (x *GetUserResponse) GetUser() *PublicUser {
 	return nil
 }
 
+type RequestRecoveryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestRecoveryRequest) Reset() {
+	*x = RequestRecoveryRequest{}
+	mi := &file_auth_v1_auth_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestRecoveryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestRecoveryRequest) ProtoMessage() {}
+
+func (x *RequestRecoveryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestRecoveryRequest.ProtoReflect.Descriptor instead.
+func (*RequestRecoveryRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RequestRecoveryRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type RequestRecoveryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when this is the stored response of an earlier call with the same key.
+	Replayed      bool `protobuf:"varint,1,opt,name=replayed,proto3" json:"replayed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestRecoveryResponse) Reset() {
+	*x = RequestRecoveryResponse{}
+	mi := &file_auth_v1_auth_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestRecoveryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestRecoveryResponse) ProtoMessage() {}
+
+func (x *RequestRecoveryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestRecoveryResponse.ProtoReflect.Descriptor instead.
+func (*RequestRecoveryResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RequestRecoveryResponse) GetReplayed() bool {
+	if x != nil {
+		return x.Replayed
+	}
+	return false
+}
+
+type ResetPasswordRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A credential: never log it.
+	RescueToken   string `protobuf:"bytes,1,opt,name=rescue_token,json=rescueToken,proto3" json:"rescue_token,omitempty"`
+	NewPassword   string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPasswordRequest) Reset() {
+	*x = ResetPasswordRequest{}
+	mi := &file_auth_v1_auth_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPasswordRequest) ProtoMessage() {}
+
+func (x *ResetPasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPasswordRequest.ProtoReflect.Descriptor instead.
+func (*ResetPasswordRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ResetPasswordRequest) GetRescueToken() string {
+	if x != nil {
+		return x.RescueToken
+	}
+	return ""
+}
+
+func (x *ResetPasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+type ResetPasswordResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when this is the stored response of an earlier call with the same key.
+	Replayed      bool `protobuf:"varint,1,opt,name=replayed,proto3" json:"replayed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPasswordResponse) Reset() {
+	*x = ResetPasswordResponse{}
+	mi := &file_auth_v1_auth_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPasswordResponse) ProtoMessage() {}
+
+func (x *ResetPasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPasswordResponse.ProtoReflect.Descriptor instead.
+func (*ResetPasswordResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ResetPasswordResponse) GetReplayed() bool {
+	if x != nil {
+		return x.Replayed
+	}
+	return false
+}
+
 // PublicUser is what anyone may see about a user. It has no email field, and never will.
 type PublicUser struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -640,7 +827,7 @@ type PublicUser struct {
 
 func (x *PublicUser) Reset() {
 	*x = PublicUser{}
-	mi := &file_auth_v1_auth_service_proto_msgTypes[10]
+	mi := &file_auth_v1_auth_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -652,7 +839,7 @@ func (x *PublicUser) String() string {
 func (*PublicUser) ProtoMessage() {}
 
 func (x *PublicUser) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_v1_auth_service_proto_msgTypes[10]
+	mi := &file_auth_v1_auth_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -665,7 +852,7 @@ func (x *PublicUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicUser.ProtoReflect.Descriptor instead.
 func (*PublicUser) Descriptor() ([]byte, []int) {
-	return file_auth_v1_auth_service_proto_rawDescGZIP(), []int{10}
+	return file_auth_v1_auth_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PublicUser) GetUserId() string {
@@ -736,7 +923,16 @@ const file_auth_v1_auth_service_proto_rawDesc = "" +
 	"\x0eGetUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\":\n" +
 	"\x0fGetUserResponse\x12'\n" +
-	"\x04user\x18\x01 \x01(\v2\x13.auth.v1.PublicUserR\x04user\"\xa1\x01\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.auth.v1.PublicUserR\x04user\".\n" +
+	"\x16RequestRecoveryRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\"5\n" +
+	"\x17RequestRecoveryResponse\x12\x1a\n" +
+	"\breplayed\x18\x01 \x01(\bR\breplayed\"\\\n" +
+	"\x14ResetPasswordRequest\x12!\n" +
+	"\frescue_token\x18\x01 \x01(\tR\vrescueToken\x12!\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"3\n" +
+	"\x15ResetPasswordResponse\x12\x1a\n" +
+	"\breplayed\x18\x01 \x01(\bR\breplayed\"\xa1\x01\n" +
 	"\n" +
 	"PublicUser\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12+\n" +
@@ -749,14 +945,16 @@ const file_auth_v1_auth_service_proto_rawDesc = "" +
 	"\x17USER_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13USER_STATUS_PENDING\x10\x01\x12\x16\n" +
 	"\x12USER_STATUS_ACTIVE\x10\x02\x12\x18\n" +
-	"\x14USER_STATUS_REJECTED\x10\x032\xe5\x02\n" +
+	"\x14USER_STATUS_REJECTED\x10\x032\x95\x04\n" +
 	"\vAuthService\x12>\n" +
 	"\x06Signup\x12\x16.auth.v1.SignupRequest\x1a\x17.auth.v1.SignupResponse\"\x03\x90\x02\x02\x12>\n" +
 	"\x06Signin\x12\x16.auth.v1.SigninRequest\x1a\x17.auth.v1.SigninResponse\"\x03\x90\x02\x01\x12J\n" +
 	"\n" +
 	"GetProfile\x12\x1a.auth.v1.GetProfileRequest\x1a\x1b.auth.v1.GetProfileResponse\"\x03\x90\x02\x01\x12G\n" +
 	"\tListUsers\x12\x19.auth.v1.ListUsersRequest\x1a\x1a.auth.v1.ListUsersResponse\"\x03\x90\x02\x01\x12A\n" +
-	"\aGetUser\x12\x17.auth.v1.GetUserRequest\x1a\x18.auth.v1.GetUserResponse\"\x03\x90\x02\x01B9Z7distributed-systems/platform/libs/go/gen/auth/v1;authv1b\x06proto3"
+	"\aGetUser\x12\x17.auth.v1.GetUserRequest\x1a\x18.auth.v1.GetUserResponse\"\x03\x90\x02\x01\x12Y\n" +
+	"\x0fRequestRecovery\x12\x1f.auth.v1.RequestRecoveryRequest\x1a .auth.v1.RequestRecoveryResponse\"\x03\x90\x02\x02\x12S\n" +
+	"\rResetPassword\x12\x1d.auth.v1.ResetPasswordRequest\x1a\x1e.auth.v1.ResetPasswordResponse\"\x03\x90\x02\x02B9Z7distributed-systems/platform/libs/go/gen/auth/v1;authv1b\x06proto3"
 
 var (
 	file_auth_v1_auth_service_proto_rawDescOnce sync.Once
@@ -771,43 +969,51 @@ func file_auth_v1_auth_service_proto_rawDescGZIP() []byte {
 }
 
 var file_auth_v1_auth_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_auth_v1_auth_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_auth_v1_auth_service_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_auth_v1_auth_service_proto_goTypes = []any{
-	(UserStatus)(0),               // 0: auth.v1.UserStatus
-	(*SignupRequest)(nil),         // 1: auth.v1.SignupRequest
-	(*SignupResponse)(nil),        // 2: auth.v1.SignupResponse
-	(*SigninRequest)(nil),         // 3: auth.v1.SigninRequest
-	(*SigninResponse)(nil),        // 4: auth.v1.SigninResponse
-	(*GetProfileRequest)(nil),     // 5: auth.v1.GetProfileRequest
-	(*GetProfileResponse)(nil),    // 6: auth.v1.GetProfileResponse
-	(*ListUsersRequest)(nil),      // 7: auth.v1.ListUsersRequest
-	(*ListUsersResponse)(nil),     // 8: auth.v1.ListUsersResponse
-	(*GetUserRequest)(nil),        // 9: auth.v1.GetUserRequest
-	(*GetUserResponse)(nil),       // 10: auth.v1.GetUserResponse
-	(*PublicUser)(nil),            // 11: auth.v1.PublicUser
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
+	(UserStatus)(0),                 // 0: auth.v1.UserStatus
+	(*SignupRequest)(nil),           // 1: auth.v1.SignupRequest
+	(*SignupResponse)(nil),          // 2: auth.v1.SignupResponse
+	(*SigninRequest)(nil),           // 3: auth.v1.SigninRequest
+	(*SigninResponse)(nil),          // 4: auth.v1.SigninResponse
+	(*GetProfileRequest)(nil),       // 5: auth.v1.GetProfileRequest
+	(*GetProfileResponse)(nil),      // 6: auth.v1.GetProfileResponse
+	(*ListUsersRequest)(nil),        // 7: auth.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),       // 8: auth.v1.ListUsersResponse
+	(*GetUserRequest)(nil),          // 9: auth.v1.GetUserRequest
+	(*GetUserResponse)(nil),         // 10: auth.v1.GetUserResponse
+	(*RequestRecoveryRequest)(nil),  // 11: auth.v1.RequestRecoveryRequest
+	(*RequestRecoveryResponse)(nil), // 12: auth.v1.RequestRecoveryResponse
+	(*ResetPasswordRequest)(nil),    // 13: auth.v1.ResetPasswordRequest
+	(*ResetPasswordResponse)(nil),   // 14: auth.v1.ResetPasswordResponse
+	(*PublicUser)(nil),              // 15: auth.v1.PublicUser
+	(*timestamppb.Timestamp)(nil),   // 16: google.protobuf.Timestamp
 }
 var file_auth_v1_auth_service_proto_depIdxs = []int32{
 	0,  // 0: auth.v1.SignupResponse.status:type_name -> auth.v1.UserStatus
-	12, // 1: auth.v1.SigninResponse.expires_at:type_name -> google.protobuf.Timestamp
+	16, // 1: auth.v1.SigninResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: auth.v1.GetProfileResponse.status:type_name -> auth.v1.UserStatus
-	12, // 3: auth.v1.GetProfileResponse.created_at:type_name -> google.protobuf.Timestamp
-	11, // 4: auth.v1.ListUsersResponse.users:type_name -> auth.v1.PublicUser
-	11, // 5: auth.v1.GetUserResponse.user:type_name -> auth.v1.PublicUser
+	16, // 3: auth.v1.GetProfileResponse.created_at:type_name -> google.protobuf.Timestamp
+	15, // 4: auth.v1.ListUsersResponse.users:type_name -> auth.v1.PublicUser
+	15, // 5: auth.v1.GetUserResponse.user:type_name -> auth.v1.PublicUser
 	0,  // 6: auth.v1.PublicUser.status:type_name -> auth.v1.UserStatus
-	12, // 7: auth.v1.PublicUser.created_at:type_name -> google.protobuf.Timestamp
+	16, // 7: auth.v1.PublicUser.created_at:type_name -> google.protobuf.Timestamp
 	1,  // 8: auth.v1.AuthService.Signup:input_type -> auth.v1.SignupRequest
 	3,  // 9: auth.v1.AuthService.Signin:input_type -> auth.v1.SigninRequest
 	5,  // 10: auth.v1.AuthService.GetProfile:input_type -> auth.v1.GetProfileRequest
 	7,  // 11: auth.v1.AuthService.ListUsers:input_type -> auth.v1.ListUsersRequest
 	9,  // 12: auth.v1.AuthService.GetUser:input_type -> auth.v1.GetUserRequest
-	2,  // 13: auth.v1.AuthService.Signup:output_type -> auth.v1.SignupResponse
-	4,  // 14: auth.v1.AuthService.Signin:output_type -> auth.v1.SigninResponse
-	6,  // 15: auth.v1.AuthService.GetProfile:output_type -> auth.v1.GetProfileResponse
-	8,  // 16: auth.v1.AuthService.ListUsers:output_type -> auth.v1.ListUsersResponse
-	10, // 17: auth.v1.AuthService.GetUser:output_type -> auth.v1.GetUserResponse
-	13, // [13:18] is the sub-list for method output_type
-	8,  // [8:13] is the sub-list for method input_type
+	11, // 13: auth.v1.AuthService.RequestRecovery:input_type -> auth.v1.RequestRecoveryRequest
+	13, // 14: auth.v1.AuthService.ResetPassword:input_type -> auth.v1.ResetPasswordRequest
+	2,  // 15: auth.v1.AuthService.Signup:output_type -> auth.v1.SignupResponse
+	4,  // 16: auth.v1.AuthService.Signin:output_type -> auth.v1.SigninResponse
+	6,  // 17: auth.v1.AuthService.GetProfile:output_type -> auth.v1.GetProfileResponse
+	8,  // 18: auth.v1.AuthService.ListUsers:output_type -> auth.v1.ListUsersResponse
+	10, // 19: auth.v1.AuthService.GetUser:output_type -> auth.v1.GetUserResponse
+	12, // 20: auth.v1.AuthService.RequestRecovery:output_type -> auth.v1.RequestRecoveryResponse
+	14, // 21: auth.v1.AuthService.ResetPassword:output_type -> auth.v1.ResetPasswordResponse
+	15, // [15:22] is the sub-list for method output_type
+	8,  // [8:15] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name
 	8,  // [8:8] is the sub-list for extension extendee
 	0,  // [0:8] is the sub-list for field type_name
@@ -824,7 +1030,7 @@ func file_auth_v1_auth_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_service_proto_rawDesc), len(file_auth_v1_auth_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

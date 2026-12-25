@@ -247,6 +247,81 @@ export declare type GetUserResponse = Message<"auth.v1.GetUserResponse"> & {
 export declare const GetUserResponseSchema: GenMessage<GetUserResponse>;
 
 /**
+ * @generated from message auth.v1.RequestRecoveryRequest
+ */
+export declare type RequestRecoveryRequest = Message<"auth.v1.RequestRecoveryRequest"> & {
+  /**
+   * @generated from field: string email = 1;
+   */
+  email: string;
+};
+
+/**
+ * Describes the message auth.v1.RequestRecoveryRequest.
+ * Use `create(RequestRecoveryRequestSchema)` to create a new message.
+ */
+export declare const RequestRecoveryRequestSchema: GenMessage<RequestRecoveryRequest>;
+
+/**
+ * @generated from message auth.v1.RequestRecoveryResponse
+ */
+export declare type RequestRecoveryResponse = Message<"auth.v1.RequestRecoveryResponse"> & {
+  /**
+   * True when this is the stored response of an earlier call with the same key.
+   *
+   * @generated from field: bool replayed = 1;
+   */
+  replayed: boolean;
+};
+
+/**
+ * Describes the message auth.v1.RequestRecoveryResponse.
+ * Use `create(RequestRecoveryResponseSchema)` to create a new message.
+ */
+export declare const RequestRecoveryResponseSchema: GenMessage<RequestRecoveryResponse>;
+
+/**
+ * @generated from message auth.v1.ResetPasswordRequest
+ */
+export declare type ResetPasswordRequest = Message<"auth.v1.ResetPasswordRequest"> & {
+  /**
+   * A credential: never log it.
+   *
+   * @generated from field: string rescue_token = 1;
+   */
+  rescueToken: string;
+
+  /**
+   * @generated from field: string new_password = 2;
+   */
+  newPassword: string;
+};
+
+/**
+ * Describes the message auth.v1.ResetPasswordRequest.
+ * Use `create(ResetPasswordRequestSchema)` to create a new message.
+ */
+export declare const ResetPasswordRequestSchema: GenMessage<ResetPasswordRequest>;
+
+/**
+ * @generated from message auth.v1.ResetPasswordResponse
+ */
+export declare type ResetPasswordResponse = Message<"auth.v1.ResetPasswordResponse"> & {
+  /**
+   * True when this is the stored response of an earlier call with the same key.
+   *
+   * @generated from field: bool replayed = 1;
+   */
+  replayed: boolean;
+};
+
+/**
+ * Describes the message auth.v1.ResetPasswordResponse.
+ * Use `create(ResetPasswordResponseSchema)` to create a new message.
+ */
+export declare const ResetPasswordResponseSchema: GenMessage<ResetPasswordResponse>;
+
+/**
  * PublicUser is what anyone may see about a user. It has no email field, and never will.
  *
  * @generated from message auth.v1.PublicUser
@@ -396,6 +471,41 @@ export declare const AuthService: GenService<{
     methodKind: "unary";
     input: typeof GetUserRequestSchema;
     output: typeof GetUserResponseSchema;
+  },
+  /**
+   * RequestRecovery has a rescue link sent to an active user who forgot the password. Keyed.
+   * RPC key: auth:request-recovery.
+   *
+   * The answer is the same whether or not the email belongs to an active user, and does not wait for
+   * the link to be sent. A user who was sent a link less than 5 minutes ago gets no other.
+   *
+   * Errors: INVALID_ARGUMENT (malformed email), FAILED_PRECONDITION (key reused with another
+   * request), ABORTED (same key still in progress).
+   *
+   * @generated from rpc auth.v1.AuthService.RequestRecovery
+   */
+  requestRecovery: {
+    methodKind: "unary";
+    input: typeof RequestRecoveryRequestSchema;
+    output: typeof RequestRecoveryResponseSchema;
+  },
+  /**
+   * ResetPassword sets a new password and ends every session of the user. Keyed.
+   * RPC key: auth:reset-password.
+   *
+   * A rescue token works for 15 minutes, and only until any token of the user sets a password.
+   * Repeating the call with the same key succeeds although the token is used.
+   *
+   * Errors: NOT_FOUND, identical for an unknown, used, revoked and expired token;
+   * INVALID_ARGUMENT (the password breaks the policy; the token stays valid), FAILED_PRECONDITION
+   * (key reused with another request), ABORTED (same key still in progress).
+   *
+   * @generated from rpc auth.v1.AuthService.ResetPassword
+   */
+  resetPassword: {
+    methodKind: "unary";
+    input: typeof ResetPasswordRequestSchema;
+    output: typeof ResetPasswordResponseSchema;
   },
 }>;
 

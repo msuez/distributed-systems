@@ -1,6 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testBroker } from './testing/broker.ts';
+import { notificationHandlers } from './testing/handlers.ts';
 
 const userId = '0199a1b2-0000-7000-8000-000000000001';
 let broker: Awaited<ReturnType<typeof testBroker>>;
@@ -14,13 +15,15 @@ async function setup(handler: () => Promise<void> = async () => {}) {
   const proxy = await broker.proxy();
   const messaging = broker.connect({ url: proxy.url });
   const handled: string[] = [];
-  messaging.consume('notification', {
-    'notification:create-contact': async () => {},
-    'notification:delete-contact': async (_body, { messageId }) => {
-      await handler();
-      handled.push(messageId);
-    },
-  });
+  messaging.consume(
+    'notification',
+    notificationHandlers({
+      'notification:delete-contact': async (_body, { messageId }) => {
+        await handler();
+        handled.push(messageId);
+      },
+    }),
+  );
   /** What a caller does: repeat the same message until the broker confirms it. */
   const send = (messageId: string) =>
     vi.waitFor(
@@ -83,14 +86,16 @@ describe('close', () => {
     let started = false;
     let finished = false;
     const messaging = broker.connect();
-    messaging.consume('notification', {
-      'notification:create-contact': async () => {},
-      'notification:delete-contact': async () => {
-        started = true;
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        finished = true;
-      },
-    });
+    messaging.consume(
+      'notification',
+      notificationHandlers({
+        'notification:delete-contact': async () => {
+          started = true;
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          finished = true;
+        },
+      }),
+    );
     await messaging.rpcAsyncRequest('notification:delete-contact', { userId });
     await vi.waitFor(() => expect(started).toBe(true), { timeout: 10_000 });
     await messaging.close();

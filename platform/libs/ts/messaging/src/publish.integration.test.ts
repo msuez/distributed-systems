@@ -3,6 +3,7 @@ import { commandSchema } from '@ds/rpc';
 import { context, propagation, ROOT_CONTEXT } from '@opentelemetry/api';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testBroker } from './testing/broker.ts';
+import { notificationHandlers } from './testing/handlers.ts';
 import { enableTracing } from './testing/tracing.ts';
 
 const userId = '0199a1b2-0000-7000-8000-000000000001';
@@ -96,11 +97,13 @@ describe('trace context', () => {
   it('travels from the sender to the handler and into what the handler sends', async () => {
     const traceparent = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
     const messaging = broker.connect();
-    messaging.consume('notification', {
-      'notification:create-contact': async () => {},
-      'notification:delete-contact': ({ userId }) =>
-        messaging.rpcAsyncRequest('auth:contact-created', { userId }),
-    });
+    messaging.consume(
+      'notification',
+      notificationHandlers({
+        'notification:delete-contact': ({ userId }) =>
+          messaging.rpcAsyncRequest('auth:contact-created', { userId }),
+      }),
+    );
     const incoming = propagation.extract(ROOT_CONTEXT, { traceparent });
     await context.with(incoming, () =>
       messaging.rpcAsyncRequest('notification:delete-contact', { userId }),

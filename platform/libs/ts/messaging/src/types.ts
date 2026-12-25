@@ -20,6 +20,8 @@ export interface MessagingOptions {
 
 export interface Delivery {
   messageId: string;
+  /** Aborted when the handler ran out of time: a retry follows, so it should do nothing more. */
+  signal: AbortSignal;
 }
 
 export type Handler<K extends CommandKey> = (

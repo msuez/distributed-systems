@@ -4,18 +4,23 @@ import { testBroker } from '@ds/messaging/testing/broker.ts';
 import { commandSchema } from '@ds/rpc';
 import { pino } from 'pino';
 import { expect, vi } from 'vitest';
-import { registerContacts } from '../contacts/module.ts';
+import { consumeCommands } from '../commands.ts';
 import { closePool, createPool } from '../database/pool.ts';
+import type { Mailer } from '../notifications/application/ports.ts';
+import { smtpEmulator } from '../notifications/infrastructure/smtp-emulator.ts';
 import { databaseUrl, inspector } from './database.ts';
 
 interface Setup {
   url?: string;
   /** Lets a test stand between the service and the broker. */
   wrap?: (messaging: Messaging) => Messaging;
+  mailer?: Mailer;
 }
 
 /** The service's consumer over real MySQL and RabbitMQ, and what auth-service would see. */
-export async function testService({ url = databaseUrl, wrap = (m) => m }: Setup = {}) {
+export async function testService({ url = databaseUrl, wrap = (m) => m, mailer }: Setup = {}) {
+  /** The lines the SMTP emulator writes to stdout: not logs. */
+  const emails: string[] = [];
   const broker = await testBroker();
   const db = await inspector();
   const lines: string[] = [];
@@ -27,7 +32,13 @@ export async function testService({ url = databaseUrl, wrap = (m) => m }: Setup 
   );
   const pool = createPool(url);
   const messaging = broker.connect();
-  registerContacts({ pool, messaging: wrap(messaging), logger });
+  consumeCommands({
+    pool,
+    messaging: wrap(messaging),
+    logger,
+    webUrl: 'http://app.localhost:8090',
+    mailer: mailer ?? smtpEmulator((line) => emails.push(line)),
+  });
   const auth = broker.connect();
 
   const reply = () =>
@@ -56,5 +67,15 @@ export async function testService({ url = databaseUrl, wrap = (m) => m }: Setup 
     await closePool(pool);
     await db.close();
   };
-  return { broker, db, pool, auth, reply, settled, logs: () => [...lines, ...broker.lines], close };
+  return {
+    broker,
+    db,
+    pool,
+    auth,
+    emails,
+    reply,
+    settled,
+    logs: () => [...lines, ...broker.lines],
+    close,
+  };
 }

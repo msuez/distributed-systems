@@ -15,6 +15,7 @@ import (
 var commands = map[string]protoreflect.MethodDescriptor{
 	"notification:create-contact": method(notificationv1.File_notification_v1_notification_command_service_proto, "NotificationCommandService", "CreateContact"),
 	"notification:delete-contact": method(notificationv1.File_notification_v1_notification_command_service_proto, "NotificationCommandService", "DeleteContact"),
+	"notification:send-recovery":  method(notificationv1.File_notification_v1_notification_command_service_proto, "NotificationCommandService", "SendRecovery"),
 	"auth:contact-created":        method(authv1.File_auth_v1_auth_command_service_proto, "AuthCommandService", "ContactCreated"),
 	"auth:contact-rejected":       method(authv1.File_auth_v1_auth_command_service_proto, "AuthCommandService", "ContactRejected"),
 }

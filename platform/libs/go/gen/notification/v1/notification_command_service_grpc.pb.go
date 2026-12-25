@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	NotificationCommandService_CreateContact_FullMethodName = "/notification.v1.NotificationCommandService/CreateContact"
 	NotificationCommandService_DeleteContact_FullMethodName = "/notification.v1.NotificationCommandService/DeleteContact"
+	NotificationCommandService_SendRecovery_FullMethodName  = "/notification.v1.NotificationCommandService/SendRecovery"
 )
 
 // NotificationCommandServiceClient is the client API for NotificationCommandService service.
@@ -41,6 +42,11 @@ type NotificationCommandServiceClient interface {
 	// DeleteContact erases a contact and keeps it from being created later, also when there was none.
 	// Command key: notification:delete-contact. It has no reply.
 	DeleteContact(ctx context.Context, in *DeleteContactRequest, opts ...grpc.CallOption) (*DeleteContactResponse, error)
+	// SendRecovery emails a user the link to choose a new password.
+	// Command key: notification:send-recovery. It has no reply.
+	//
+	// Nothing is sent once the token has expired or when the user has no contact.
+	SendRecovery(ctx context.Context, in *SendRecoveryRequest, opts ...grpc.CallOption) (*SendRecoveryResponse, error)
 }
 
 type notificationCommandServiceClient struct {
@@ -71,6 +77,16 @@ func (c *notificationCommandServiceClient) DeleteContact(ctx context.Context, in
 	return out, nil
 }
 
+func (c *notificationCommandServiceClient) SendRecovery(ctx context.Context, in *SendRecoveryRequest, opts ...grpc.CallOption) (*SendRecoveryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SendRecoveryResponse)
+	err := c.cc.Invoke(ctx, NotificationCommandService_SendRecovery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NotificationCommandServiceServer is the server API for NotificationCommandService service.
 // All implementations must embed UnimplementedNotificationCommandServiceServer
 // for forward compatibility.
@@ -89,6 +105,11 @@ type NotificationCommandServiceServer interface {
 	// DeleteContact erases a contact and keeps it from being created later, also when there was none.
 	// Command key: notification:delete-contact. It has no reply.
 	DeleteContact(context.Context, *DeleteContactRequest) (*DeleteContactResponse, error)
+	// SendRecovery emails a user the link to choose a new password.
+	// Command key: notification:send-recovery. It has no reply.
+	//
+	// Nothing is sent once the token has expired or when the user has no contact.
+	SendRecovery(context.Context, *SendRecoveryRequest) (*SendRecoveryResponse, error)
 	mustEmbedUnimplementedNotificationCommandServiceServer()
 }
 
@@ -104,6 +125,9 @@ func (UnimplementedNotificationCommandServiceServer) CreateContact(context.Conte
 }
 func (UnimplementedNotificationCommandServiceServer) DeleteContact(context.Context, *DeleteContactRequest) (*DeleteContactResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteContact not implemented")
+}
+func (UnimplementedNotificationCommandServiceServer) SendRecovery(context.Context, *SendRecoveryRequest) (*SendRecoveryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendRecovery not implemented")
 }
 func (UnimplementedNotificationCommandServiceServer) mustEmbedUnimplementedNotificationCommandServiceServer() {
 }
@@ -163,6 +187,24 @@ func _NotificationCommandService_DeleteContact_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NotificationCommandService_SendRecovery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendRecoveryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationCommandServiceServer).SendRecovery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationCommandService_SendRecovery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationCommandServiceServer).SendRecovery(ctx, req.(*SendRecoveryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NotificationCommandService_ServiceDesc is the grpc.ServiceDesc for NotificationCommandService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -177,6 +219,10 @@ var NotificationCommandService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteContact",
 			Handler:    _NotificationCommandService_DeleteContact_Handler,
+		},
+		{
+			MethodName: "SendRecovery",
+			Handler:    _NotificationCommandService_SendRecovery_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -56,6 +56,31 @@ service AuthService {
   rpc GetUser(GetUserRequest) returns (GetUserResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // RequestRecovery has a rescue link sent to an active user who forgot the password. Keyed.
+  // RPC key: auth:request-recovery.
+  //
+  // The answer is the same whether or not the email belongs to an active user, and does not wait for
+  // the link to be sent. A user who was sent a link less than 5 minutes ago gets no other.
+  //
+  // Errors: INVALID_ARGUMENT (malformed email), FAILED_PRECONDITION (key reused with another
+  // request), ABORTED (same key still in progress).
+  rpc RequestRecovery(RequestRecoveryRequest) returns (RequestRecoveryResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // ResetPassword sets a new password and ends every session of the user. Keyed.
+  // RPC key: auth:reset-password.
+  //
+  // A rescue token works for 15 minutes, and only until any token of the user sets a password.
+  // Repeating the call with the same key succeeds although the token is used.
+  //
+  // Errors: NOT_FOUND, identical for an unknown, used, revoked and expired token;
+  // INVALID_ARGUMENT (the password breaks the policy; the token stays valid), FAILED_PRECONDITION
+  // (key reused with another request), ABORTED (same key still in progress).
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
 }
 
 message SignupRequest {
@@ -114,6 +139,26 @@ message GetUserRequest {
 
 message GetUserResponse {
   PublicUser user = 1;
+}
+
+message RequestRecoveryRequest {
+  string email = 1;
+}
+
+message RequestRecoveryResponse {
+  // True when this is the stored response of an earlier call with the same key.
+  bool replayed = 1;
+}
+
+message ResetPasswordRequest {
+  // A credential: never log it.
+  string rescue_token = 1;
+  string new_password = 2;
+}
+
+message ResetPasswordResponse {
+  // True when this is the stored response of an earlier call with the same key.
+  bool replayed = 1;
 }
 
 // PublicUser is what anyone may see about a user. It has no email field, and never will.

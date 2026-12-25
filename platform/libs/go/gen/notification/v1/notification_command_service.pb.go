@@ -9,6 +9,7 @@ package notificationv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -197,11 +198,108 @@ func (*DeleteContactResponse) Descriptor() ([]byte, []int) {
 	return file_notification_v1_notification_command_service_proto_rawDescGZIP(), []int{3}
 }
 
+type SendRecoveryRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// A credential: never log it.
+	RescueToken   string                 `protobuf:"bytes,2,opt,name=rescue_token,json=rescueToken,proto3" json:"rescue_token,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendRecoveryRequest) Reset() {
+	*x = SendRecoveryRequest{}
+	mi := &file_notification_v1_notification_command_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendRecoveryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendRecoveryRequest) ProtoMessage() {}
+
+func (x *SendRecoveryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_v1_notification_command_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendRecoveryRequest.ProtoReflect.Descriptor instead.
+func (*SendRecoveryRequest) Descriptor() ([]byte, []int) {
+	return file_notification_v1_notification_command_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SendRecoveryRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SendRecoveryRequest) GetRescueToken() string {
+	if x != nil {
+		return x.RescueToken
+	}
+	return ""
+}
+
+func (x *SendRecoveryRequest) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type SendRecoveryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendRecoveryResponse) Reset() {
+	*x = SendRecoveryResponse{}
+	mi := &file_notification_v1_notification_command_service_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendRecoveryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendRecoveryResponse) ProtoMessage() {}
+
+func (x *SendRecoveryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_v1_notification_command_service_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendRecoveryResponse.ProtoReflect.Descriptor instead.
+func (*SendRecoveryResponse) Descriptor() ([]byte, []int) {
+	return file_notification_v1_notification_command_service_proto_rawDescGZIP(), []int{5}
+}
+
 var File_notification_v1_notification_command_service_proto protoreflect.FileDescriptor
 
 const file_notification_v1_notification_command_service_proto_rawDesc = "" +
 	"\n" +
-	"2notification/v1/notification_command_service.proto\x12\x0fnotification.v1\"Y\n" +
+	"2notification/v1/notification_command_service.proto\x12\x0fnotification.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"Y\n" +
 	"\x14CreateContactRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -209,10 +307,17 @@ const file_notification_v1_notification_command_service_proto_rawDesc = "" +
 	"\x15CreateContactResponse\"/\n" +
 	"\x14DeleteContactRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x17\n" +
-	"\x15DeleteContactResponse2\xe6\x01\n" +
+	"\x15DeleteContactResponse\"\x8c\x01\n" +
+	"\x13SendRecoveryRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\frescue_token\x18\x02 \x01(\tR\vrescueToken\x129\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x16\n" +
+	"\x14SendRecoveryResponse2\xc8\x02\n" +
 	"\x1aNotificationCommandService\x12c\n" +
 	"\rCreateContact\x12%.notification.v1.CreateContactRequest\x1a&.notification.v1.CreateContactResponse\"\x03\x90\x02\x02\x12c\n" +
-	"\rDeleteContact\x12%.notification.v1.DeleteContactRequest\x1a&.notification.v1.DeleteContactResponse\"\x03\x90\x02\x02BIZGdistributed-systems/platform/libs/go/gen/notification/v1;notificationv1b\x06proto3"
+	"\rDeleteContact\x12%.notification.v1.DeleteContactRequest\x1a&.notification.v1.DeleteContactResponse\"\x03\x90\x02\x02\x12`\n" +
+	"\fSendRecovery\x12$.notification.v1.SendRecoveryRequest\x1a%.notification.v1.SendRecoveryResponse\"\x03\x90\x02\x02BIZGdistributed-systems/platform/libs/go/gen/notification/v1;notificationv1b\x06proto3"
 
 var (
 	file_notification_v1_notification_command_service_proto_rawDescOnce sync.Once
@@ -226,23 +331,29 @@ func file_notification_v1_notification_command_service_proto_rawDescGZIP() []byt
 	return file_notification_v1_notification_command_service_proto_rawDescData
 }
 
-var file_notification_v1_notification_command_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_notification_v1_notification_command_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_notification_v1_notification_command_service_proto_goTypes = []any{
 	(*CreateContactRequest)(nil),  // 0: notification.v1.CreateContactRequest
 	(*CreateContactResponse)(nil), // 1: notification.v1.CreateContactResponse
 	(*DeleteContactRequest)(nil),  // 2: notification.v1.DeleteContactRequest
 	(*DeleteContactResponse)(nil), // 3: notification.v1.DeleteContactResponse
+	(*SendRecoveryRequest)(nil),   // 4: notification.v1.SendRecoveryRequest
+	(*SendRecoveryResponse)(nil),  // 5: notification.v1.SendRecoveryResponse
+	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 }
 var file_notification_v1_notification_command_service_proto_depIdxs = []int32{
-	0, // 0: notification.v1.NotificationCommandService.CreateContact:input_type -> notification.v1.CreateContactRequest
-	2, // 1: notification.v1.NotificationCommandService.DeleteContact:input_type -> notification.v1.DeleteContactRequest
-	1, // 2: notification.v1.NotificationCommandService.CreateContact:output_type -> notification.v1.CreateContactResponse
-	3, // 3: notification.v1.NotificationCommandService.DeleteContact:output_type -> notification.v1.DeleteContactResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	6, // 0: notification.v1.SendRecoveryRequest.expires_at:type_name -> google.protobuf.Timestamp
+	0, // 1: notification.v1.NotificationCommandService.CreateContact:input_type -> notification.v1.CreateContactRequest
+	2, // 2: notification.v1.NotificationCommandService.DeleteContact:input_type -> notification.v1.DeleteContactRequest
+	4, // 3: notification.v1.NotificationCommandService.SendRecovery:input_type -> notification.v1.SendRecoveryRequest
+	1, // 4: notification.v1.NotificationCommandService.CreateContact:output_type -> notification.v1.CreateContactResponse
+	3, // 5: notification.v1.NotificationCommandService.DeleteContact:output_type -> notification.v1.DeleteContactResponse
+	5, // 6: notification.v1.NotificationCommandService.SendRecovery:output_type -> notification.v1.SendRecoveryResponse
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_notification_v1_notification_command_service_proto_init() }
@@ -256,7 +367,7 @@ func file_notification_v1_notification_command_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_notification_v1_notification_command_service_proto_rawDesc), len(file_notification_v1_notification_command_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

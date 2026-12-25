@@ -9,6 +9,7 @@ import { NotificationCommandService } from '@ds/contracts/notification/v1/notifi
 export const commands = {
   'notification:create-contact': NotificationCommandService.method.createContact,
   'notification:delete-contact': NotificationCommandService.method.deleteContact,
+  'notification:send-recovery': NotificationCommandService.method.sendRecovery,
   'auth:contact-created': AuthCommandService.method.contactCreated,
   'auth:contact-rejected': AuthCommandService.method.contactRejected,
 } as const satisfies Record<`${string}:${string}`, DescMethodUnary>;

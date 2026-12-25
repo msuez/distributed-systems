@@ -1,6 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testBroker } from './testing/broker.ts';
+import { notificationHandlers } from './testing/handlers.ts';
 
 const userId = '0199a1b2-0000-7000-8000-000000000001';
 let broker: Awaited<ReturnType<typeof testBroker>>;
@@ -15,13 +16,12 @@ function consume(handler: (attempt: number) => Promise<void>) {
   const seen: string[] = [];
   messaging.consume(
     'notification',
-    {
-      'notification:create-contact': async () => {},
+    notificationHandlers({
       'notification:delete-contact': async (_body, { messageId }) => {
         seen.push(messageId);
         await handler(seen.length);
       },
-    },
+    }),
     { neverDeadLetter: ['notification:delete-contact'] },
   );
   return { messaging, seen };

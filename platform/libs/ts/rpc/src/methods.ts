@@ -8,6 +8,8 @@ export const methods = {
   'auth:get-profile': AuthService.method.getProfile,
   'auth:list-users': AuthService.method.listUsers,
   'auth:get-user': AuthService.method.getUser,
+  'auth:request-recovery': AuthService.method.requestRecovery,
+  'auth:reset-password': AuthService.method.resetPassword,
 } as const satisfies Record<`${string}:${string}`, DescMethodUnary>;
 
 export type MethodKey = keyof typeof methods;

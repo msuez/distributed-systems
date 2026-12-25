@@ -19,11 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthService_Signup_FullMethodName     = "/auth.v1.AuthService/Signup"
-	AuthService_Signin_FullMethodName     = "/auth.v1.AuthService/Signin"
-	AuthService_GetProfile_FullMethodName = "/auth.v1.AuthService/GetProfile"
-	AuthService_ListUsers_FullMethodName  = "/auth.v1.AuthService/ListUsers"
-	AuthService_GetUser_FullMethodName    = "/auth.v1.AuthService/GetUser"
+	AuthService_Signup_FullMethodName          = "/auth.v1.AuthService/Signup"
+	AuthService_Signin_FullMethodName          = "/auth.v1.AuthService/Signin"
+	AuthService_GetProfile_FullMethodName      = "/auth.v1.AuthService/GetProfile"
+	AuthService_ListUsers_FullMethodName       = "/auth.v1.AuthService/ListUsers"
+	AuthService_GetUser_FullMethodName         = "/auth.v1.AuthService/GetUser"
+	AuthService_RequestRecovery_FullMethodName = "/auth.v1.AuthService/RequestRecovery"
+	AuthService_ResetPassword_FullMethodName   = "/auth.v1.AuthService/ResetPassword"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -66,6 +68,25 @@ type AuthServiceClient interface {
 	//
 	// Errors: NOT_FOUND (unknown or malformed user_id).
 	GetUser(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*GetUserResponse, error)
+	// RequestRecovery has a rescue link sent to an active user who forgot the password. Keyed.
+	// RPC key: auth:request-recovery.
+	//
+	// The answer is the same whether or not the email belongs to an active user, and does not wait for
+	// the link to be sent. A user who was sent a link less than 5 minutes ago gets no other.
+	//
+	// Errors: INVALID_ARGUMENT (malformed email), FAILED_PRECONDITION (key reused with another
+	// request), ABORTED (same key still in progress).
+	RequestRecovery(ctx context.Context, in *RequestRecoveryRequest, opts ...grpc.CallOption) (*RequestRecoveryResponse, error)
+	// ResetPassword sets a new password and ends every session of the user. Keyed.
+	// RPC key: auth:reset-password.
+	//
+	// A rescue token works for 15 minutes, and only until any token of the user sets a password.
+	// Repeating the call with the same key succeeds although the token is used.
+	//
+	// Errors: NOT_FOUND, identical for an unknown, used, revoked and expired token;
+	// INVALID_ARGUMENT (the password breaks the policy; the token stays valid), FAILED_PRECONDITION
+	// (key reused with another request), ABORTED (same key still in progress).
+	ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*ResetPasswordResponse, error)
 }
 
 type authServiceClient struct {
@@ -126,6 +147,26 @@ func (c *authServiceClient) GetUser(ctx context.Context, in *GetUserRequest, opt
 	return out, nil
 }
 
+func (c *authServiceClient) RequestRecovery(ctx context.Context, in *RequestRecoveryRequest, opts ...grpc.CallOption) (*RequestRecoveryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RequestRecoveryResponse)
+	err := c.cc.Invoke(ctx, AuthService_RequestRecovery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*ResetPasswordResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResetPasswordResponse)
+	err := c.cc.Invoke(ctx, AuthService_ResetPassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -166,6 +207,25 @@ type AuthServiceServer interface {
 	//
 	// Errors: NOT_FOUND (unknown or malformed user_id).
 	GetUser(context.Context, *GetUserRequest) (*GetUserResponse, error)
+	// RequestRecovery has a rescue link sent to an active user who forgot the password. Keyed.
+	// RPC key: auth:request-recovery.
+	//
+	// The answer is the same whether or not the email belongs to an active user, and does not wait for
+	// the link to be sent. A user who was sent a link less than 5 minutes ago gets no other.
+	//
+	// Errors: INVALID_ARGUMENT (malformed email), FAILED_PRECONDITION (key reused with another
+	// request), ABORTED (same key still in progress).
+	RequestRecovery(context.Context, *RequestRecoveryRequest) (*RequestRecoveryResponse, error)
+	// ResetPassword sets a new password and ends every session of the user. Keyed.
+	// RPC key: auth:reset-password.
+	//
+	// A rescue token works for 15 minutes, and only until any token of the user sets a password.
+	// Repeating the call with the same key succeeds although the token is used.
+	//
+	// Errors: NOT_FOUND, identical for an unknown, used, revoked and expired token;
+	// INVALID_ARGUMENT (the password breaks the policy; the token stays valid), FAILED_PRECONDITION
+	// (key reused with another request), ABORTED (same key still in progress).
+	ResetPassword(context.Context, *ResetPasswordRequest) (*ResetPasswordResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -190,6 +250,12 @@ func (UnimplementedAuthServiceServer) ListUsers(context.Context, *ListUsersReque
 }
 func (UnimplementedAuthServiceServer) GetUser(context.Context, *GetUserRequest) (*GetUserResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUser not implemented")
+}
+func (UnimplementedAuthServiceServer) RequestRecovery(context.Context, *RequestRecoveryRequest) (*RequestRecoveryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RequestRecovery not implemented")
+}
+func (UnimplementedAuthServiceServer) ResetPassword(context.Context, *ResetPasswordRequest) (*ResetPasswordResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetPassword not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -302,6 +368,42 @@ func _AuthService_GetUser_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_RequestRecovery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestRecoveryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).RequestRecovery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_RequestRecovery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).RequestRecovery(ctx, req.(*RequestRecoveryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_ResetPassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetPasswordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).ResetPassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_ResetPassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).ResetPassword(ctx, req.(*ResetPasswordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -328,6 +430,14 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUser",
 			Handler:    _AuthService_GetUser_Handler,
+		},
+		{
+			MethodName: "RequestRecovery",
+			Handler:    _AuthService_RequestRecovery_Handler,
+		},
+		{
+			MethodName: "ResetPassword",
+			Handler:    _AuthService_ResetPassword_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
