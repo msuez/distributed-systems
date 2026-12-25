@@ -4,6 +4,8 @@ export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslm
 export REDIS_URL ?= redis://127.0.0.1:56379/0
 export AMQP_URL ?= amqp://ds:local-only@127.0.0.1:56672
 export NOTIFICATION_DATABASE_URL ?= mysql://notification:local-only@127.0.0.1:53306/notification
+export KAFKA_BROKERS ?= 127.0.0.1:59092
+export WEB_URL ?= http://localhost:3000
 
 .PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration \
 	test-integration-go test-integration-ts test-e2e dev \

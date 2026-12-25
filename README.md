@@ -13,8 +13,10 @@ make test-integration
 make dev
 ```
 
-`make dev` starts the data stores, applies the migrations and runs the auth and notification services,
+`make dev` starts the data stores (PostgreSQL, Redis, RabbitMQ, MySQL and Kafka), applies the
+migrations and runs the auth and notification services,
 the API gateway (<http://localhost:8088>) and the web app (<http://localhost:3000>) on this machine.
+No real email leaves the machine: the notification service prints each one to its output.
 Each run creates a new token signing key, so you sign in again after a restart.
 
 ## Run it on Kubernetes

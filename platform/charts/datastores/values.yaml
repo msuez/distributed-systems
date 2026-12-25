@@ -50,3 +50,14 @@ mysql:
   resources:
     requests: { cpu: 50m, memory: 256Mi }
     limits: { memory: 512Mi }
+kafka:
+  image: apache/kafka-native:4.4.0
+  # Base64 UUID that names the cluster. It is written to the volume at first start.
+  clusterId: ZGlzdHJpYnV0ZWQtbG9jYQ
+  storage: 1Gi
+  # Upper bound of the heap. The memory limit also has to hold the binary, thread stacks, network
+  # buffers and the page cache of the logs.
+  maxHeap: 192m
+  resources:
+    requests: { cpu: 50m, memory: 160Mi }
+    limits: { memory: 384Mi }

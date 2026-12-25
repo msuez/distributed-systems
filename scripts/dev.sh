@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 trap 'kill $(jobs -p) 2>/dev/null || true; wait' EXIT INT TERM
 
 export IDEMPOTENCY_SECRET="${IDEMPOTENCY_SECRET:-local-only}"
+export KAFKA_BROKERS="${KAFKA_BROKERS:-127.0.0.1:59092}"
+export WEB_URL="${WEB_URL:-http://localhost:3000}"
 # A new signing key on every run: tokens from an earlier run stop working.
 JWT_PRIVATE_KEY=$(infra/local/generate-jwt-key.sh)
 export JWT_PRIVATE_KEY

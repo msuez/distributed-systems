@@ -9,6 +9,7 @@ env:
   GOMEMLIMIT: 300MiB
   # A disposable cache of public data, so there is no password.
   REDIS_URL: redis://redis.data:6379/0
+  KAFKA_BROKERS: kafka.data.svc.cluster.local:9092
 secret: local/auth-service
 migrations:
   enabled: true

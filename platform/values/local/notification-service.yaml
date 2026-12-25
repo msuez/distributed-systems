@@ -6,6 +6,9 @@ ports:
   - { name: http, port: 8080 }
 env:
   PORT: "8080"
+  KAFKA_BROKERS: kafka.data.svc.cluster.local:9092
+  # The web app as the browser reaches it, for links in emails.
+  WEB_URL: http://app.localhost:8090
 secret: local/notification-service
 migrations:
   enabled: true
