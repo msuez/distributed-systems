@@ -1,4 +1,7 @@
+# `clients` are the workloads of the namespace apps that may connect to `port`. Nobody else can.
 postgres:
+  port: 5432
+  clients: [auth-service, auth-service-migrations]
   image: postgres:18-alpine
   # Secrets Manager secret that holds POSTGRES_PASSWORD.
   secret: local/postgres
@@ -9,6 +12,8 @@ postgres:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }
 redis:
+  port: 6379
+  clients: [auth-service]
   image: redis:8-alpine
   # Cache size before the oldest keys are evicted. Keep it well under the memory limit, which also
   # has to hold client buffers and allocator overhead.
@@ -17,6 +22,8 @@ redis:
     requests: { cpu: 25m, memory: 32Mi }
     limits: { memory: 128Mi }
 rabbitmq:
+  port: 5672
+  clients: [auth-service, notification-service]
   image: rabbitmq:4-alpine
   # Secrets Manager secret that holds RABBITMQ_DEFAULT_PASS. It applies when the data volume is
   # first initialized.
@@ -33,6 +40,8 @@ rabbitmq:
     requests: { cpu: 50m, memory: 192Mi }
     limits: { memory: 512Mi }
 mysql:
+  port: 3306
+  clients: [notification-service, notification-service-migrations]
   image: mysql:8.4
   # Secrets Manager secret that holds MYSQL_ROOT_PASSWORD and MYSQL_PASSWORD. Both apply when the
   # data volume is first initialized.
@@ -51,6 +60,8 @@ mysql:
     requests: { cpu: 50m, memory: 256Mi }
     limits: { memory: 512Mi }
 kafka:
+  port: 9092
+  clients: [auth-service, notification-service]
   image: apache/kafka-native:4.4.0
   # Base64 UUID that names the cluster. It is written to the volume at first start.
   clusterId: ZGlzdHJpYnV0ZWQtbG9jYQ

@@ -9,6 +9,12 @@ env:
   AUTH_JWKS_URL: http://auth-service:8081/.well-known/jwks.json
 route:
   host: api.localhost
+callers:
+  - { name: istio-ingress, namespace: istio-ingress, ports: [{ port: 8080 }] }
+  - { name: webapp, ports: [{ port: 8080 }] }
+dependencies:
+  - { name: auth-service, port: 50051 }
+  - { name: auth-service, port: 8081 }
 resources:
   requests: { cpu: 50m, memory: 128Mi }
   limits: { memory: 256Mi }

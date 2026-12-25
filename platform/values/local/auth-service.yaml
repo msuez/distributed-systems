@@ -14,6 +14,17 @@ secret: local/auth-service
 migrations:
   enabled: true
   urlKey: AUTH_DATABASE_URL
+  database: postgres
+callers:
+  - name: api-gateway
+    ports:
+      - { port: 50051 }
+      - { port: 8081, paths: [/.well-known/jwks.json] }
+dependencies:
+  - { name: postgres, namespace: data, port: 5432 }
+  - { name: redis, namespace: data, port: 6379 }
+  - { name: rabbitmq, namespace: data, port: 5672 }
+  - { name: kafka, namespace: data, port: 9092 }
 resources:
   requests: { cpu: 50m, memory: 64Mi }
   limits: { memory: 384Mi }

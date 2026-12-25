@@ -1,0 +1,42 @@
+{{- range $name, $store := .Values }}
+{{- if $store.clients }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/part-of: distributed-systems
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: {{ $name }} }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: apps }
+          podSelector:
+            matchExpressions:
+              - { key: app.kubernetes.io/name, operator: In, values: {{ toJson $store.clients }} }
+        {{- if eq $name "kafka" }}
+        # The broker reaches itself through its advertised address.
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: kafka }
+        {{- end }}
+      ports: [{ port: {{ $store.port }} }]
+  {{- if eq $name "kafka" }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: kafka }
+      ports: [{ port: {{ $store.port }} }]
+  {{- end }}
+{{- end }}
+{{- end }}

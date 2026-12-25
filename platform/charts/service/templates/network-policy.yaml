@@ -1,0 +1,67 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "service.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- range .Values.callers }}
+    - from:
+        - {{- include "service.peer" (dict "name" .name "namespace" (.namespace | default $.Release.Namespace)) | nindent 10 }}
+      ports:
+        {{- range .ports }}
+        - { port: {{ .port }} }
+        {{- end }}
+    {{- end }}
+  egress:
+    {{- include "service.dnsEgress" . | nindent 4 }}
+    # Certificates and configuration of the sidecar proxy.
+    - to:
+        - {{- include "service.peer" (dict "name" "istiod" "namespace" "istio-system") | nindent 10 }}
+      ports: [{ port: 15012 }]
+    - to:
+        - {{- include "service.peer" (dict "name" "otel-collector" "namespace" "observability") | nindent 10 }}
+      ports: [{ port: 4318 }]
+    {{- range .Values.dependencies }}
+    - to:
+        - {{- include "service.peer" (dict "name" .name "namespace" (.namespace | default $.Release.Namespace)) | nindent 10 }}
+      ports: [{ port: {{ .port }} }]
+    {{- end }}
+    {{- if .Values.loggerSidecar.datadog }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports: [{ port: 443 }]
+    {{- end }}
+{{- if .Values.migrations.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-migrations
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+  annotations:
+    # Before the job that needs it.
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: {{ .Release.Name }}-migrations }
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "service.dnsEgress" . | nindent 4 }}
+    {{- $database := required "migrations.database is required" .Values.migrations.database }}
+    {{- range .Values.dependencies }}
+    {{- if eq .name $database }}
+    - to:
+        - {{- include "service.peer" (dict "name" .name "namespace" (.namespace | default $.Release.Namespace)) | nindent 10 }}
+      ports: [{ port: {{ .port }} }]
+    {{- end }}
+    {{- end }}
+{{- end }}

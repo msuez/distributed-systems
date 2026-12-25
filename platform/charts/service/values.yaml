@@ -25,19 +25,38 @@ migrations:
   enabled: false
   # Key of the secret that holds the database URL.
   urlKey: ""
+  # Which of the dependencies is the database.
+  database: ""
 
 # Public host served by the ingress gateway. Empty keeps the service internal.
 route:
   host: ""
   port: http
 
+# Who may call this service: the workload's name, which is also its service account, and the ports it
+# may use. A port can be limited to some paths. Everyone else is refused, by the mesh and by the network.
+callers: []
+
+# What this service connects to, by workload name. Any other connection is blocked. DNS, the mesh's
+# control plane and the telemetry collector are always reachable.
+dependencies: []
+
+# Limits of the callers' proxies towards this service. A pod that fails several times in a row gets no
+# traffic for a while, but never more than half of them.
+connections:
+  max: 100
+  pendingRequests: 100
+  requests: 200
+
 # Where the application sends traces and metrics (OTLP over HTTP). Logs go to the sidecar.
 telemetry:
   collectorEndpoint: http://otel-collector.observability:4318
 
 # Runs next to every service and forwards its logs. To send them to Datadog, create a Secret "datadog"
-# with the keys DD_API_KEY and DD_LOGS_ENDPOINT in the namespace, then restart the deployments.
+# with the keys DD_API_KEY and DD_LOGS_ENDPOINT in the namespace and set datadog to true (docs/runbook.md).
 loggerSidecar:
+  # Opens port 443 to public addresses, which Datadog needs.
+  datadog: false
   image:
     repository: localhost/logger-sidecar
     # Written by scripts/release.sh: the only place, shared by every service.

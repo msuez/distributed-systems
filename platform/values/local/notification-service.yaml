@@ -13,6 +13,13 @@ secret: local/notification-service
 migrations:
   enabled: true
   urlKey: NOTIFICATION_DATABASE_URL
+  database: mysql
+# Nobody calls it: its work arrives through the brokers.
+callers: []
+dependencies:
+  - { name: mysql, namespace: data, port: 3306 }
+  - { name: rabbitmq, namespace: data, port: 5672 }
+  - { name: kafka, namespace: data, port: 9092 }
 resources:
   requests: { cpu: 50m, memory: 128Mi }
   limits: { memory: 256Mi }

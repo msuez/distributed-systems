@@ -1,4 +1,6 @@
 collector:
+  # Opens port 443 to public addresses, which Datadog needs (docs/runbook.md).
+  datadog: false
   image: otel/opentelemetry-collector-contrib:0.167.0
   # Runs before the Collector and picks its second configuration file. The Collector image has no shell.
   initImage: busybox:1.37.0

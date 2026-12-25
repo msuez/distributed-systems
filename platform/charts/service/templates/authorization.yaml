@@ -1,0 +1,28 @@
+# The mesh checks the caller's certificate. With no callers this refuses every request.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "service.selectorLabels" . | nindent 6 }}
+  action: ALLOW
+  {{- with .Values.callers }}
+  rules:
+    {{- range $caller := . }}
+    {{- range .ports }}
+    - from:
+        - source:
+            principals: ["cluster.local/ns/{{ $caller.namespace | default $.Release.Namespace }}/sa/{{ $caller.name }}"]
+      to:
+        - operation:
+            ports: [{{ .port | quote }}]
+            {{- with .paths }}
+            paths: {{ toJson . }}
+            {{- end }}
+    {{- end }}
+    {{- end }}
+  {{- end }}
