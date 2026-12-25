@@ -1,0 +1,21 @@
+{
+  "name": "@ds/events",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing/*": "./src/testing/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --exclude '**/*.integration.test.ts' --exclude '**/node_modules/**'",
+    "test:integration": "vitest run integration --no-file-parallelism --test-timeout=60000"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@ds/contracts": "workspace:*",
+    "@ds/messaging": "workspace:*",
+    "@opentelemetry/api": "^1.9.0",
+    "@platformatic/kafka": "2.24.0"
+  }
+}

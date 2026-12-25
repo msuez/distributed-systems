@@ -57,6 +57,7 @@ test-integration-go:
 
 test-integration-ts:
 	pnpm --filter @ds/messaging run test:integration
+	pnpm --filter @ds/events run test:integration
 
 test-e2e: ## Run the web app's browser tests against a fake gateway
 	pnpm --filter webapp test:e2e
