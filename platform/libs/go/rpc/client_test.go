@@ -119,7 +119,7 @@ func TestDeadlineBoundsAttemptsAndCall(t *testing.T) {
 
 func TestCircuitOpensAndRecovers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		f := &fakeConn{handler: failing(codes.Internal)}
+		f := &fakeConn{handler: failing(codes.Unavailable)}
 		c := newClient(f)
 		for range 30 {
 			_, _ = signup(c, key)
@@ -135,6 +135,30 @@ func TestCircuitOpensAndRecovers(t *testing.T) {
 		time.Sleep(10*time.Second + time.Millisecond)
 		if _, err := signup(c, key); err != nil {
 			t.Fatalf("probe failed: %v", err)
+		}
+	})
+}
+
+func TestCancelledProbeKeepsCircuitOpen(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := &fakeConn{handler: failing(codes.Unavailable)}
+		c := newClient(f)
+		for range 30 {
+			_, _ = signup(c, key)
+		}
+		time.Sleep(10*time.Second + time.Millisecond)
+		ctx, cancel := context.WithCancel(t.Context())
+		f.handler = func(ctx context.Context, _ int) error {
+			cancel()
+			<-ctx.Done()
+			return status.FromContextError(ctx.Err()).Err()
+		}
+		_, _ = rpc.Request[*authv1.SignupResponse](ctx, c, "auth:signup", &authv1.SignupRequest{}, key)
+		before := len(f.at)
+		f.handler = failing(codes.Unavailable)
+		_, _ = signup(c, key)
+		if len(f.at) != before {
+			t.Fatalf("cancelled probe closed the circuit: %d more attempts", len(f.at)-before)
 		}
 	})
 }

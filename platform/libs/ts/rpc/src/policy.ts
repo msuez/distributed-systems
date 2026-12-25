@@ -7,36 +7,54 @@ import {
   handleWhen,
   noop,
   retry,
-  SamplingBreaker,
   wrap,
 } from 'cockatiel';
+import { RateBreaker } from './rate-breaker.ts';
 
 export const limits = {
   attemptMs: 1_000,
   callMs: 3_000,
   maxRetries: 2,
   backoffMs: { initialDelay: 100, maxDelay: 1_000 },
-  breaker: { threshold: 0.5, duration: 10_000, minimumRps: 2 },
+  breaker: { rate: 0.5, minCalls: 20, windowMs: 10_000 },
   halfOpenAfterMs: 10_000,
   maxInFlight: 100,
 } as const;
 
-const TRANSIENT = new Set([Code.Unavailable, Code.DeadlineExceeded]);
-const INFRASTRUCTURE = new Set([...TRANSIENT, Code.Internal, Code.Unknown]);
-
-const hasCode = (codes: Set<Code>) => (error: unknown) =>
-  error instanceof ConnectError && codes.has(error.code);
+/**
+ * Only failures to get an answer are retried or open the circuit. An answer such as Internal does
+ * not, or one caller sending a request that triggers a bug could cut the service off for everyone.
+ */
+const isTransient = (error: unknown) =>
+  error instanceof ConnectError &&
+  (error.code === Code.Unavailable || error.code === Code.DeadlineExceeded);
 
 /** One policy per target: every method of a service shares its breaker and in-flight limit. */
 export function createPolicy() {
   const inFlight = bulkhead(limits.maxInFlight);
-  const breaker = circuitBreaker(handleWhen(hasCode(INFRASTRUCTURE)), {
+  const breaker = circuitBreaker(handleWhen(isTransient), {
     halfOpenAfter: limits.halfOpenAfterMs,
-    breaker: new SamplingBreaker(limits.breaker),
+    breaker: new RateBreaker(limits.breaker),
   });
-  const retries = retry(handleWhen(hasCode(TRANSIENT)), {
+  const retries = retry(handleWhen(isTransient), {
     maxAttempts: limits.maxRetries,
     backoff: new ExponentialBackoff({ ...limits.backoffMs, generator: fullJitterGenerator }),
   });
-  return (retryable: boolean) => wrap(inFlight, retryable ? retries : noop, breaker);
+
+  return async <T>(retryable: boolean, call: () => Promise<T>): Promise<T> => {
+    const policy = wrap(inFlight, retryable ? retries : noop, breaker);
+    const outcome = await policy.execute(() => asOutcome(call));
+    if ('error' in outcome) throw outcome.error;
+    return outcome.value;
+  };
+}
+
+/** Returns other errors as values, because the breaker only counts calls that settle as success. */
+async function asOutcome<T>(call: () => Promise<T>): Promise<{ value: T } | { error: unknown }> {
+  try {
+    return { value: await call() };
+  } catch (error) {
+    if (isTransient(error)) throw error;
+    return { error };
+  }
 }

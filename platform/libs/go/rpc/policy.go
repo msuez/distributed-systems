@@ -1,6 +1,8 @@
 package rpc
 
 import (
+	"context"
+	"errors"
 	"math/rand/v2"
 	"time"
 
@@ -35,7 +37,7 @@ type policy struct {
 }
 
 func newPolicy() *policy {
-	return &policy{
+	p := &policy{
 		inFlight: bulkhead.New[any](maxInFlight),
 		retries: retrypolicy.NewBuilder[any]().
 			HandleIf(func(_ any, err error) bool { return isTransient(err) }).
@@ -43,13 +45,17 @@ func newPolicy() *policy {
 			WithDelayFunc(fullJitter).
 			ReturnLastFailure().
 			Build(),
-		breaker: circuitbreaker.NewBuilder[any]().
-			HandleIf(func(_ any, err error) bool { return isInfrastructure(err) }).
-			WithFailureRateThreshold(breakerFailureRate, breakerMinCalls, breakerWindow).
-			WithDelay(breakerOpenFor).
-			WithSuccessThreshold(1).
-			Build(),
 	}
+	p.breaker = circuitbreaker.NewBuilder[any]().
+		HandleIf(func(_ any, err error) bool {
+			// A cancelled probe proves nothing, so it must not close the circuit.
+			return isTransient(err) || isCancelled(err) && p.breaker.IsHalfOpen()
+		}).
+		WithFailureRateThreshold(breakerFailureRate, breakerMinCalls, breakerWindow).
+		WithDelay(breakerOpenFor).
+		WithSuccessThreshold(1).
+		Build()
+	return p
 }
 
 func (p *policy) executor(retryable bool) failsafe.Executor[any] {
@@ -65,12 +71,14 @@ func fullJitter(exec failsafe.ExecutionAttempt[any]) time.Duration {
 	return rand.N(ceiling) //nolint:gosec // jitter needs no cryptographic randomness
 }
 
+// isTransient matches failures to get an answer. Only these are retried or open the circuit. An
+// answer such as Internal does not, or one caller sending a request that triggers a bug could cut
+// the service off for everyone.
 func isTransient(err error) bool {
 	code := status.Code(err)
 	return code == codes.Unavailable || code == codes.DeadlineExceeded
 }
 
-func isInfrastructure(err error) bool {
-	code := status.Code(err)
-	return isTransient(err) || code == codes.Internal || code == codes.Unknown
+func isCancelled(err error) bool {
+	return status.Code(err) == codes.Canceled || errors.Is(err, context.Canceled)
 }

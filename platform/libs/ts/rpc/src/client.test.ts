@@ -114,11 +114,13 @@ describe('rpcRequest', () => {
 
   it('opens the circuit, fails fast, then recovers after a probe', async () => {
     let healthy = false;
-    const { rpcRequest, attempts } = setup(() => (healthy ? ok : fail(Code.Internal)()));
+    const { rpcRequest, attempts } = setup(() => (healthy ? ok : fail(Code.Unavailable)()));
     const call = () => rpcRequest('auth:signup', body, options).catch(() => undefined);
-    for (let i = 0; i < 30; i++) await call();
+    const burst = Array.from({ length: 30 }, call);
+    await vi.advanceTimersByTimeAsync(400);
+    await Promise.all(burst);
     const whenOpen = attempts.length;
-    expect(whenOpen).toBeLessThan(30);
+    expect(whenOpen).toBe(30);
 
     healthy = true;
     await call();
@@ -128,10 +130,30 @@ describe('rpcRequest', () => {
     expect(await call()).toMatchObject(ok);
   });
 
-  it('does not open the circuit on business errors', async () => {
-    const { rpcRequest, attempts } = setup(fail(Code.AlreadyExists));
-    for (let i = 0; i < 40; i++) await rpcRequest('auth:signup', body, options).catch(() => {});
-    expect(attempts).toHaveLength(40);
+  it.each([Code.AlreadyExists, Code.Internal])(
+    'does not open the circuit on code %i',
+    async (code) => {
+      const { rpcRequest, attempts } = setup(fail(code));
+      for (let i = 0; i < 40; i++) await rpcRequest('auth:signup', body, options).catch(() => {});
+      expect(attempts).toHaveLength(40);
+    },
+  );
+
+  it('counts business errors as healthy calls', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    let code = Code.AlreadyExists;
+    const { rpcRequest, attempts } = setup(() => fail(code)());
+    const burst = async (size: number) => {
+      const calls = Array.from({ length: size }, () =>
+        rpcRequest('auth:signup', body, options).catch(() => {}),
+      );
+      await vi.advanceTimersByTimeAsync(10);
+      await Promise.all(calls);
+    };
+    await burst(60);
+    code = Code.Unavailable;
+    await burst(8);
+    expect(attempts).toHaveLength(60 + 8 * 3);
   });
 
   it('rejects calls over the in-flight limit', async () => {
