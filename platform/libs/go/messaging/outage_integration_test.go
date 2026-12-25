@@ -4,6 +4,7 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -42,8 +43,8 @@ func TestCutWhilePublishingIsAnErrorTheCallerCanRetry(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	p.cut()
 	p.release()
-	if err := receive(t, result); err == nil {
-		t.Fatal("an unconfirmed publish succeeded")
+	if err := receive(t, result); !errors.Is(err, ErrUnconfirmed) {
+		t.Fatalf("got %v, want ErrUnconfirmed", err)
 	}
 	f.send(c, "u1", id)
 	if got := f.take(""); got.MessageId != id.String() {
@@ -60,8 +61,8 @@ func TestUnconfirmedPublishFailsInTime(t *testing.T) {
 	defer p.release()
 	start := time.Now()
 	err := c.AsyncRequest(t.Context(), f.key, body("u1"), uuid.Nil)
-	if took := time.Since(start); err == nil || took < 2*time.Second || took > 6*time.Second {
-		t.Errorf("err %v after %v, want one after about 3s", err, took)
+	if took := time.Since(start); !errors.Is(err, ErrUnconfirmed) || took < 2*time.Second || took > 6*time.Second {
+		t.Errorf("err %v after %v, want ErrUnconfirmed after about 3s", err, took)
 	}
 }
 

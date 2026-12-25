@@ -64,7 +64,10 @@ func (p *publisher) send(ctx context.Context, target, queue string, message amqp
 	}
 	acked, err := confirmation.WaitContext(ctx)
 	if err != nil {
-		return fmt.Errorf("no confirmation: %w", err)
+		return fmt.Errorf("%w: %w", ErrUnconfirmed, err)
+	}
+	if !acked && p.channel.IsClosed() {
+		return ErrUnconfirmed // the library ends the wait this way when the connection is lost
 	}
 	if !acked {
 		return errors.New("the broker refused the message")

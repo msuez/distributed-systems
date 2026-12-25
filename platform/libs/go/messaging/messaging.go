@@ -19,6 +19,10 @@ const (
 	confirmTimeout = 3 * time.Second
 )
 
+// ErrUnconfirmed means that a message was sent and the broker did not confirm it in time, so it may
+// or may not have it. Any other failure means that it does not.
+var ErrUnconfirmed = errors.New("no confirmation from the broker")
+
 // Client is the messaging side of one service. It connects when it first needs to, and again
 // after a connection is lost.
 type Client struct {

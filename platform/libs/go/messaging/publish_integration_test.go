@@ -4,6 +4,7 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -48,8 +49,8 @@ func TestPublishToAMissingQueueIsAnError(t *testing.T) {
 	if _, err := f.broker.QueueDelete(f.service+".commands", false, false, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.AsyncRequest(t.Context(), f.key, body("u2"), uuid.Nil); err == nil {
-		t.Fatal("publish to a deleted queue succeeded")
+	if err := c.AsyncRequest(t.Context(), f.key, body("u2"), uuid.Nil); err == nil || errors.Is(err, ErrUnconfirmed) {
+		t.Fatalf("got %v, want a certain failure", err)
 	}
 	// The next attempt declares the queues again.
 	if err := c.AsyncRequest(t.Context(), f.key, body("u3"), uuid.Nil); err != nil {
