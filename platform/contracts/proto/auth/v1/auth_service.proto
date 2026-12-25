@@ -41,6 +41,21 @@ service AuthService {
   rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+
+  // ListUsers returns one page of the public user directory: active users only, newest first.
+  // RPC key: auth:list-users.
+  //
+  // Errors: INVALID_ARGUMENT (negative page_size or malformed page_token).
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // GetUser returns the public data of one user, whatever its status. RPC key: auth:get-user.
+  //
+  // Errors: NOT_FOUND (unknown or malformed user_id).
+  rpc GetUser(GetUserRequest) returns (GetUserResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message SignupRequest {
@@ -78,6 +93,37 @@ message GetProfileResponse {
   string email = 3;
   UserStatus status = 4;
   google.protobuf.Timestamp created_at = 5;
+}
+
+message ListUsersRequest {
+  // 0 means 20; a value over 50 is served as 50.
+  int32 page_size = 1;
+  // next_page_token of the previous page; empty for the first page.
+  string page_token = 2;
+}
+
+message ListUsersResponse {
+  repeated PublicUser users = 1;
+  // Opaque; empty on the last page.
+  string next_page_token = 2;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserResponse {
+  PublicUser user = 1;
+}
+
+// PublicUser is what anyone may see about a user. It has no email field, and never will.
+message PublicUser {
+  string user_id = 1;
+  UserStatus status = 2;
+  // Set only when status is USER_STATUS_ACTIVE.
+  string name = 3;
+  // Set only when status is USER_STATUS_ACTIVE.
+  google.protobuf.Timestamp created_at = 4;
 }
 
 enum UserStatus {

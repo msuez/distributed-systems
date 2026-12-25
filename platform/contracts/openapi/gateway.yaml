@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Distributed Systems API
-  version: 0.2.0
+  version: 0.3.0
   description: Public HTTP API served by api-gateway.
 servers:
   - url: /
@@ -66,6 +66,56 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "413": { $ref: "#/components/responses/Problem" }
         "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      summary: List users
+      description: >-
+        Returns one page of the public user directory: active users only, newest first. Needs no
+        authentication.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of users in the page.
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque `nextCursor` of the previous page. Omit it for the first page.
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        "200":
+          description: One page of users
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserList" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /users/{id}:
+    get:
+      tags: [users]
+      operationId: getUser
+      summary: Get a user
+      description: >-
+        Returns the public data of one user, whatever its status. Needs no authentication.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Public data of the user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicUser" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
   /users/me:
@@ -164,6 +214,37 @@ components:
         email: { type: string }
         status: { $ref: "#/components/schemas/UserStatus" }
         createdAt: { type: string, format: date-time }
+    UserList:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/UserSummary" }
+        nextCursor:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Opaque. Absent on the last page.
+    UserSummary:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+    PublicUser:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/UserStatus" }
+        name: { type: string, description: Present only when `status` is `active`. }
+        createdAt:
+          type: string
+          format: date-time
+          description: Present only when `status` is `active`.
     UserStatus:
       type: string
       enum: [pending, active, rejected]

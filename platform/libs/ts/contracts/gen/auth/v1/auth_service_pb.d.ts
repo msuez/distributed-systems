@@ -167,6 +167,123 @@ export declare type GetProfileResponse = Message<"auth.v1.GetProfileResponse"> &
 export declare const GetProfileResponseSchema: GenMessage<GetProfileResponse>;
 
 /**
+ * @generated from message auth.v1.ListUsersRequest
+ */
+export declare type ListUsersRequest = Message<"auth.v1.ListUsersRequest"> & {
+  /**
+   * 0 means 20; a value over 50 is served as 50.
+   *
+   * @generated from field: int32 page_size = 1;
+   */
+  pageSize: number;
+
+  /**
+   * next_page_token of the previous page; empty for the first page.
+   *
+   * @generated from field: string page_token = 2;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message auth.v1.ListUsersRequest.
+ * Use `create(ListUsersRequestSchema)` to create a new message.
+ */
+export declare const ListUsersRequestSchema: GenMessage<ListUsersRequest>;
+
+/**
+ * @generated from message auth.v1.ListUsersResponse
+ */
+export declare type ListUsersResponse = Message<"auth.v1.ListUsersResponse"> & {
+  /**
+   * @generated from field: repeated auth.v1.PublicUser users = 1;
+   */
+  users: PublicUser[];
+
+  /**
+   * Opaque; empty on the last page.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message auth.v1.ListUsersResponse.
+ * Use `create(ListUsersResponseSchema)` to create a new message.
+ */
+export declare const ListUsersResponseSchema: GenMessage<ListUsersResponse>;
+
+/**
+ * @generated from message auth.v1.GetUserRequest
+ */
+export declare type GetUserRequest = Message<"auth.v1.GetUserRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message auth.v1.GetUserRequest.
+ * Use `create(GetUserRequestSchema)` to create a new message.
+ */
+export declare const GetUserRequestSchema: GenMessage<GetUserRequest>;
+
+/**
+ * @generated from message auth.v1.GetUserResponse
+ */
+export declare type GetUserResponse = Message<"auth.v1.GetUserResponse"> & {
+  /**
+   * @generated from field: auth.v1.PublicUser user = 1;
+   */
+  user?: PublicUser | undefined;
+};
+
+/**
+ * Describes the message auth.v1.GetUserResponse.
+ * Use `create(GetUserResponseSchema)` to create a new message.
+ */
+export declare const GetUserResponseSchema: GenMessage<GetUserResponse>;
+
+/**
+ * PublicUser is what anyone may see about a user. It has no email field, and never will.
+ *
+ * @generated from message auth.v1.PublicUser
+ */
+export declare type PublicUser = Message<"auth.v1.PublicUser"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: auth.v1.UserStatus status = 2;
+   */
+  status: UserStatus;
+
+  /**
+   * Set only when status is USER_STATUS_ACTIVE.
+   *
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * Set only when status is USER_STATUS_ACTIVE.
+   *
+   * @generated from field: google.protobuf.Timestamp created_at = 4;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message auth.v1.PublicUser.
+ * Use `create(PublicUserSchema)` to create a new message.
+ */
+export declare const PublicUserSchema: GenMessage<PublicUser>;
+
+/**
  * @generated from enum auth.v1.UserStatus
  */
 export enum UserStatus {
@@ -254,6 +371,31 @@ export declare const AuthService: GenService<{
     methodKind: "unary";
     input: typeof GetProfileRequestSchema;
     output: typeof GetProfileResponseSchema;
+  },
+  /**
+   * ListUsers returns one page of the public user directory: active users only, newest first.
+   * RPC key: auth:list-users.
+   *
+   * Errors: INVALID_ARGUMENT (negative page_size or malformed page_token).
+   *
+   * @generated from rpc auth.v1.AuthService.ListUsers
+   */
+  listUsers: {
+    methodKind: "unary";
+    input: typeof ListUsersRequestSchema;
+    output: typeof ListUsersResponseSchema;
+  },
+  /**
+   * GetUser returns the public data of one user, whatever its status. RPC key: auth:get-user.
+   *
+   * Errors: NOT_FOUND (unknown or malformed user_id).
+   *
+   * @generated from rpc auth.v1.AuthService.GetUser
+   */
+  getUser: {
+    methodKind: "unary";
+    input: typeof GetUserRequestSchema;
+    output: typeof GetUserResponseSchema;
   },
 }>;
 

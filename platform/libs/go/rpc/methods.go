@@ -14,6 +14,8 @@ var methods = map[string]protoreflect.MethodDescriptor{
 	"auth:signup":      method(authv1.File_auth_v1_auth_service_proto, "AuthService", "Signup"),
 	"auth:signin":      method(authv1.File_auth_v1_auth_service_proto, "AuthService", "Signin"),
 	"auth:get-profile": method(authv1.File_auth_v1_auth_service_proto, "AuthService", "GetProfile"),
+	"auth:list-users":  method(authv1.File_auth_v1_auth_service_proto, "AuthService", "ListUsers"),
+	"auth:get-user":    method(authv1.File_auth_v1_auth_service_proto, "AuthService", "GetUser"),
 }
 
 func method(file protoreflect.FileDescriptor, service, name protoreflect.Name) protoreflect.MethodDescriptor {
