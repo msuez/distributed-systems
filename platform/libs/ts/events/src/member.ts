@@ -20,6 +20,26 @@ export interface MemberOptions {
   deliver: (record: Message, signal: AbortSignal) => Promise<boolean>;
 }
 
+/**
+ * The stream may fail in the tick that creates it, before anyone who awaits it can listen, and an
+ * error event without a listener ends the process. Whoever reads the stream still gets the error.
+ */
+const openStream = (consumer: Consumer, topics: string[]) =>
+  new Promise<Awaited<ReturnType<typeof consumer.consume>>>((resolve, reject) => {
+    const options = {
+      topics,
+      mode: 'committed',
+      fallbackMode: 'earliest',
+      autocommit: false,
+      recoverFetchErrors: true,
+    } as const;
+    consumer.consume(options, (error, stream) => {
+      if (!stream) return reject(error);
+      stream.on('error', () => {});
+      resolve(stream);
+    });
+  });
+
 /** One membership of the group: reads its partitions and commits what was delivered. */
 export function joinGroup(options: MemberOptions) {
   const { group, logger } = options;
@@ -67,13 +87,7 @@ export function joinGroup(options: MemberOptions) {
   return {
     /** Resolves when `stop` was called, and rejects when the stream fails. */
     async run() {
-      const stream = await consumer.consume({
-        topics: options.topics,
-        mode: 'committed',
-        fallbackMode: 'earliest',
-        autocommit: false,
-        recoverFetchErrors: true,
-      });
+      const stream = await openStream(consumer, options.topics);
       close = () => stream.close();
       if (stopping.signal.aborted) return stream.close();
       for await (const record of stream) {
