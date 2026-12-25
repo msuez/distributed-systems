@@ -48,14 +48,24 @@ func start(t *testing.T, cfg config.Config) (stop func()) {
 	}
 }
 
-func TestServiceCompletesASignupFromTheReply(t *testing.T) {
+func TestServiceAnnouncesASignupItCompleted(t *testing.T) {
+	brokers := os.Getenv("KAFKA_BROKERS")
+	userID := completeSignup(t, brokers)
+	awaitRegistration(t, brokers, userID)
+}
+
+// completeSignup runs the service with these brokers until a sign-up is active, and stops it.
+func completeSignup(t *testing.T, brokers string) (userID string) {
+	t.Helper()
 	cfg := config.Config{
 		DatabaseURL: ownDatabase(t), IdempotencySecret: "test-secret", JWTPrivateKey: signingKey(t),
 		RedisURL: os.Getenv("REDIS_URL"), AMQPURL: os.Getenv("AMQP_URL"), SignupDeadline: time.Minute,
-		GRPCAddr: freeAddr(t), HTTPAddr: freeAddr(t),
+		KafkaBrokers: brokers,
+		GRPCAddr:     freeAddr(t), HTTPAddr: freeAddr(t),
 	}
 	stop := start(t, cfg)
-	defer stop()
+	// Stopped before returning, which also tells whether the event left in time or has to.
+	t.Cleanup(stop)
 	conn, err := grpc.NewClient(cfg.GRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
@@ -89,8 +99,12 @@ func TestServiceCompletesASignupFromTheReply(t *testing.T) {
 			t.Fatal("the user did not become active:", err)
 		}
 		if got.GetUser().GetStatus() == authv1.UserStatus_USER_STATUS_ACTIVE {
-			return
+			return created.GetUserId()
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+}
+
+func TestServiceWorksAndStopsWithoutKafka(t *testing.T) {
+	completeSignup(t, "127.0.0.1:1")
 }

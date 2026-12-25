@@ -24,7 +24,7 @@ const (
 func completion(db *postgres.DB, listings application.Listings) application.CompleteSignup {
 	return application.CompleteSignup{
 		Tx: db, Inbox: infrastructure.Inbox{DB: db}, Sagas: infrastructure.Sagas{DB: db},
-		Users: infrastructure.Users{DB: db}, Listings: listings,
+		Users: infrastructure.Users{DB: db}, Listings: listings, Events: infrastructure.EventOutbox{DB: db},
 	}
 }
 

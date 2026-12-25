@@ -10,6 +10,7 @@ import (
 
 func TestSigningKeyIsRequired(t *testing.T) {
 	t.Setenv("AMQP_URL", "amqp://example")
+	t.Setenv("KAFKA_BROKERS", "kafka:9092")
 	t.Setenv("AUTH_DATABASE_URL", "postgres://example")
 	t.Setenv("IDEMPOTENCY_SECRET", "secret")
 	t.Setenv("REDIS_URL", "redis://example")
@@ -25,6 +26,7 @@ func TestSigningKeyIsRequired(t *testing.T) {
 
 func TestRedisURLIsRequired(t *testing.T) {
 	t.Setenv("AMQP_URL", "amqp://example")
+	t.Setenv("KAFKA_BROKERS", "kafka:9092")
 	t.Setenv("AUTH_DATABASE_URL", "postgres://example")
 	t.Setenv("IDEMPOTENCY_SECRET", "secret")
 	t.Setenv("JWT_PRIVATE_KEY", "pem")
@@ -40,7 +42,7 @@ func TestRedisURLIsRequired(t *testing.T) {
 
 func required(t *testing.T) {
 	t.Helper()
-	for _, name := range []string{"AUTH_DATABASE_URL", "IDEMPOTENCY_SECRET", "JWT_PRIVATE_KEY", "REDIS_URL", "AMQP_URL"} {
+	for _, name := range []string{"AUTH_DATABASE_URL", "IDEMPOTENCY_SECRET", "JWT_PRIVATE_KEY", "REDIS_URL", "AMQP_URL", "KAFKA_BROKERS"} {
 		t.Setenv(name, "value")
 	}
 }
@@ -53,6 +55,18 @@ func TestAMQPURLIsRequired(t *testing.T) {
 	}
 	t.Setenv("AMQP_URL", "amqp://example")
 	if c, err := config.Load(); err != nil || c.AMQPURL != "amqp://example" {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestKafkaBrokersAreRequired(t *testing.T) {
+	required(t)
+	t.Setenv("KAFKA_BROKERS", "")
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "KAFKA_BROKERS") {
+		t.Fatalf("got %v", err)
+	}
+	t.Setenv("KAFKA_BROKERS", "kafka:9092")
+	if c, err := config.Load(); err != nil || c.KafkaBrokers != "kafka:9092" {
 		t.Fatalf("got %v", err)
 	}
 }

@@ -19,6 +19,7 @@ import (
 	"distributed-systems/apps/auth-service/internal/platform/ops"
 	"distributed-systems/apps/auth-service/internal/platform/postgres"
 	"distributed-systems/platform/libs/go/cache"
+	"distributed-systems/platform/libs/go/events"
 	authv1 "distributed-systems/platform/libs/go/gen/auth/v1"
 	"distributed-systems/platform/libs/go/messaging"
 )
@@ -56,6 +57,12 @@ func run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 	defer broker.Close()
+	// Events go to Kafka, which like RabbitMQ may be away: it is not part of readiness.
+	publisher, err := events.Connect(cfg.KafkaBrokers)
+	if err != nil {
+		return err
+	}
+	defer publisher.Close()
 	signups := application.Signup{
 		Users: users, Hasher: passwords, Idempotency: keys, Deadline: cfg.SignupDeadline,
 		Sagas: infrastructure.Sagas{DB: db}, Commands: infrastructure.Outbox{DB: db},
@@ -79,7 +86,7 @@ func run(ctx context.Context, cfg config.Config) error {
 		return nil
 	})
 	g.Go(func() error { return every(ctx, keyCleanupInterval, "remove expired keys", keys.RemoveExpired) })
-	runSaga(ctx, g, db, broker, directory)
+	runSaga(ctx, g, db, broker, publisher, directory)
 	g.Go(func() error {
 		<-ctx.Done()
 		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)

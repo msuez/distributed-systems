@@ -66,7 +66,7 @@ func TestCompletionExpiresTheListingsAfterTheCommit(t *testing.T) {
 		expired := &listings{}
 		complete := application.CompleteSignup{
 			Tx: transaction{cancel, &expired.committed}, Inbox: c.inbox,
-			Sagas: completedSagas{}, Users: activations{}, Listings: expired,
+			Sagas: completedSagas{}, Users: activations{}, Listings: expired, Events: &events{},
 		}
 		err := complete.Execute(ctx, uuid.New(), uuid.NewString())
 		if !errors.Is(err, c.inbox.err) || len(expired.effective) != c.want || (c.want == 1 && !expired.effective[0]) {

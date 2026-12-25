@@ -14,6 +14,7 @@ type Config struct {
 	JWTPrivateKey     string
 	RedisURL          string
 	AMQPURL           string
+	KafkaBrokers      string
 	SignupDeadline    time.Duration
 	GRPCAddr          string
 	HTTPAddr          string
@@ -27,12 +28,14 @@ func Load() (Config, error) {
 		JWTPrivateKey:     os.Getenv("JWT_PRIVATE_KEY"),
 		RedisURL:          os.Getenv("REDIS_URL"),
 		AMQPURL:           os.Getenv("AMQP_URL"),
+		KafkaBrokers:      os.Getenv("KAFKA_BROKERS"),
 		GRPCAddr:          valueOr("GRPC_ADDR", ":50051"),
 		HTTPAddr:          valueOr("HTTP_ADDR", ":8081"),
 	}
 	for name, value := range map[string]string{
 		"AUTH_DATABASE_URL": c.DatabaseURL, "IDEMPOTENCY_SECRET": c.IdempotencySecret,
 		"JWT_PRIVATE_KEY": c.JWTPrivateKey, "REDIS_URL": c.RedisURL, "AMQP_URL": c.AMQPURL,
+		"KAFKA_BROKERS": c.KafkaBrokers,
 	} {
 		if value == "" {
 			return Config{}, fmt.Errorf("%s is required", name)

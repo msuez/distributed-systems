@@ -12,18 +12,18 @@ const (
 	relayMaxBackoff = 5 * time.Second
 )
 
-// Run drains the outbox until ctx ends. It backs off while the broker or the database fails.
-func (r Relay) Run(ctx context.Context) error {
+// relayUntil drains an outbox until ctx ends. It backs off while the broker or the database fails.
+func relayUntil(ctx context.Context, name string, drainOnce func(context.Context) (int, error)) error {
 	backoff := relayInterval
 	for {
-		published, err := r.Drain(ctx)
+		published, err := drainOnce(ctx)
 		if ctx.Err() != nil {
 			return nil
 		}
 		wait := relayInterval
 		switch {
 		case err != nil:
-			slog.ErrorContext(ctx, "outbox not relayed", "error", err)
+			slog.ErrorContext(ctx, "outbox not relayed", "outbox", name, "error", err)
 			// Jitter keeps the replicas from returning together.
 			wait = backoff/2 + rand.N(backoff/2) //nolint:gosec // jitter needs no secrecy
 			backoff = min(backoff*2, relayMaxBackoff)

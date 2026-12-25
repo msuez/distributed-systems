@@ -8,13 +8,14 @@ import (
 	"distributed-systems/apps/auth-service/internal/identity/domain"
 )
 
-// CompleteSignup activates a user whose contact was created.
+// CompleteSignup activates a user whose contact was created, and announces it.
 type CompleteSignup struct {
 	Tx       Transactor
 	Inbox    Inbox
 	Sagas    Sagas
 	Users    Registrations
 	Listings Listings
+	Events   Events
 }
 
 // Execute does nothing for a repeated or late message.
@@ -30,7 +31,10 @@ func (c CompleteSignup) Execute(ctx context.Context, messageID uuid.UUID, userID
 		if changed, err := c.Sagas.Finish(ctx, id, domain.SagaCompleted); err != nil || !changed {
 			return err
 		}
-		return c.Users.Activate(ctx, id)
+		if err := c.Users.Activate(ctx, id); err != nil {
+			return err
+		}
+		return c.Events.UserRegistered(ctx, id)
 	})
 	if err != nil {
 		return err

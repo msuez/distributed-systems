@@ -38,6 +38,11 @@ type Commands interface {
 	DeleteContact(ctx context.Context, userID uuid.UUID) error
 }
 
+// Events tells other services what happened. An event is sent only if the transaction commits.
+type Events interface {
+	UserRegistered(ctx context.Context, userID uuid.UUID) error
+}
+
 // Inbox remembers the messages that have had their effect.
 type Inbox interface {
 	// Record reports false when the message was recorded before.

@@ -2,11 +2,9 @@ package infrastructure
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/google/uuid"
-	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/protobuf/proto"
 
 	"distributed-systems/apps/auth-service/internal/identity/domain"
@@ -29,25 +27,14 @@ func (o Outbox) DeleteContact(ctx context.Context, userID uuid.UUID) error {
 	return o.add(ctx, "notification:delete-contact", &notificationv1.DeleteContactRequest{UserId: userID.String()})
 }
 
-// add stores a command. Its id is the message id, fixed here so that publishing it again is
-// recognised, and the trace of ctx is kept for whoever publishes it.
+// add stores a command.
 func (o Outbox) add(ctx context.Context, key string, command proto.Message) error {
-	id, err := uuid.NewV7()
-	if err != nil {
-		return err
-	}
-	payload, err := proto.Marshal(command)
-	if err != nil {
-		return fmt.Errorf("encode %s: %w", key, err)
-	}
-	trace := propagation.MapCarrier{}
-	propagation.TraceContext{}.Inject(ctx, trace)
-	headers, err := json.Marshal(trace)
+	m, err := newMessage(ctx, command)
 	if err != nil {
 		return err
 	}
 	err = o.DB.From(ctx).Exec("INSERT INTO outbox (id, type, payload, headers) VALUES (?, ?, ?, ?::jsonb)",
-		id, key, payload, string(headers)).Error
+		m.id, key, m.payload, m.headers).Error
 	if err != nil {
 		return fmt.Errorf("insert into outbox: %w", err)
 	}
