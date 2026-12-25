@@ -4,10 +4,13 @@ image:
 ports:
   - { name: grpc, port: 50051 }
   - { name: http, port: 8081 }
+env:
+  # Makes Go collect the memory of finished hashes before the container limit is reached.
+  GOMEMLIMIT: 300MiB
 secret: local/auth-service
 migrations:
   enabled: true
   urlKey: AUTH_DATABASE_URL
 resources:
   requests: { cpu: 50m, memory: 64Mi }
-  limits: { memory: 384Mi } # each parallel password hash needs 19 MiB
+  limits: { memory: 384Mi }

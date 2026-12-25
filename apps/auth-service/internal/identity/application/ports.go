@@ -4,6 +4,9 @@ package application
 import (
 	"context"
 	"errors"
+	"time"
+
+	"github.com/google/uuid"
 
 	"distributed-systems/apps/auth-service/internal/identity/domain"
 )
@@ -40,4 +43,28 @@ type Idempotency interface {
 	// Once runs effect in a transaction that also stores result. When the key was already used
 	// for the same request, it loads the stored result instead and reports replayed.
 	Once(ctx context.Context, call KeyedCall, result any, effect func(context.Context) error) (replayed bool, err error)
+}
+
+// AccessToken is a signed proof of who the caller is.
+type AccessToken struct {
+	Value     string
+	ExpiresAt time.Time
+}
+
+// TokenIssuer signs access tokens.
+type TokenIssuer interface {
+	Issue(userID uuid.UUID, sessionVersion int32) (AccessToken, error)
+}
+
+// Accounts reads live accounts, those whose registration was not rejected.
+type Accounts interface {
+	// FindByEmail and FindByID return domain.ErrUserNotFound when no live account matches.
+	FindByEmail(ctx context.Context, email string) (domain.User, error)
+	FindByID(ctx context.Context, id uuid.UUID) (domain.User, error)
+}
+
+// PasswordVerifier checks a plain password against a stored hash.
+type PasswordVerifier interface {
+	// Verify with an empty hash never matches and costs as much as with a real one.
+	Verify(ctx context.Context, password, hash string) (bool, error)
 }

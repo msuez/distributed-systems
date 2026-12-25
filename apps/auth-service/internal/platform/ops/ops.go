@@ -11,8 +11,14 @@ import (
 
 const readyTimeout = time.Second
 
-// NewServer reports liveness, and readiness according to ready.
-func NewServer(addr string, ready func(context.Context) error) *http.Server {
+// Route is an extra read-only endpoint served next to the health checks.
+type Route struct {
+	Path    string
+	Handler gin.HandlerFunc
+}
+
+// NewServer reports liveness, readiness according to ready, and serves routes.
+func NewServer(addr string, ready func(context.Context) error, routes ...Route) *http.Server {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Recovery())
@@ -26,6 +32,9 @@ func NewServer(addr string, ready func(context.Context) error) *http.Server {
 		}
 		c.Status(http.StatusOK)
 	})
+	for _, route := range routes {
+		r.GET(route.Path, route.Handler)
+	}
 	return &http.Server{
 		Addr: addr, Handler: r,
 		ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 5 * time.Second,

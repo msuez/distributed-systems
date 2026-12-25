@@ -5,12 +5,14 @@ go 1.27.3
 require (
 	distributed-systems/platform/libs/go v0.0.0-00010101000000-000000000000
 	github.com/gin-gonic/gin v1.12.0
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.14.0
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.73.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/grpc v1.86.0
+	google.golang.org/protobuf v1.36.12
 	gorm.io/driver/postgres v1.6.3
 	gorm.io/gorm v1.31.2
 )
@@ -59,7 +61,6 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
-	google.golang.org/protobuf v1.36.12 // indirect
 )
 
 replace distributed-systems/platform/libs/go => ../../platform/libs/go

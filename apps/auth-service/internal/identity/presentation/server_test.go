@@ -58,6 +58,7 @@ func TestSignupTranslatesErrors(t *testing.T) {
 		codes.Unavailable:        fmt.Errorf("insert: %w", application.ErrUnavailable),
 		codes.DeadlineExceeded:   context.DeadlineExceeded,
 		codes.Internal:           errors.New("secret detail"),
+		codes.Unauthenticated:    fmt.Errorf("signin: %w", domain.ErrUnauthenticated),
 	} {
 		_, err := presentation.Server{Signups: &fakeSignup{err: cause}}.Signup(withKey(t), &authv1.SignupRequest{})
 		if status.Code(err) != want {

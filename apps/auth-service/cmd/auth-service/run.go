@@ -28,18 +28,25 @@ const (
 
 // run wires the service and blocks until ctx ends or a component fails.
 func run(ctx context.Context, cfg config.Config) error {
+	// The key is loaded first, so a bad one stops the service before it connects anywhere.
+	tokens, err := infrastructure.NewTokens(cfg.JWTPrivateKey, time.Now)
+	if err != nil {
+		return err
+	}
 	db, err := postgres.Open(cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
 	keys := infrastructure.Idempotency{DB: db, Secret: []byte(cfg.IdempotencySecret)}
+	// One hasher for sign-up and sign-in, so both share its concurrency limit.
+	users, passwords := infrastructure.Users{DB: db}, infrastructure.NewArgon2()
 	grpcServer := grpcserver.New()
 	authv1.RegisterAuthServiceServer(grpcServer, presentation.Server{
-		Signups: application.Signup{
-			Users: infrastructure.Users{DB: db}, Hasher: infrastructure.NewArgon2(), Idempotency: keys,
-		},
+		Signups:        application.Signup{Users: users, Hasher: passwords, Idempotency: keys},
+		Authentication: application.Signin{Users: users, Passwords: passwords, Tokens: tokens},
+		Profiles:       application.GetProfile{Users: users},
 	})
-	opsServer := ops.NewServer(cfg.HTTPAddr, db.Ping)
+	opsServer := ops.NewServer(cfg.HTTPAddr, db.Ping, presentation.JWKSRoute(tokens.JWKS()))
 
 	g, ctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return serveGRPC(ctx, grpcServer, cfg.GRPCAddr) })

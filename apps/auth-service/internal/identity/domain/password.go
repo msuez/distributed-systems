@@ -14,3 +14,9 @@ func CheckPassword(password string) error {
 	}
 	return nil
 }
+
+// ExceedsPasswordLimit reports whether no account can have this password, so hashing it would
+// only spend resources.
+func ExceedsPasswordLimit(password string) bool {
+	return utf8.RuneCountInString(password) > maxPasswordLength
+}

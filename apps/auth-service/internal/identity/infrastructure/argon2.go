@@ -18,26 +18,56 @@ const (
 	argonThreads   = 1
 	saltLength     = 16
 	hashLength     = 32
+	// Fixed, so memory use does not depend on how many CPUs the node has.
+	maxParallelHashes = 4
 )
 
 // Argon2 hashes passwords, limiting parallel work so a burst cannot exhaust memory.
-type Argon2 struct{ slots chan struct{} }
+type Argon2 struct {
+	slots chan struct{}
+	// dummy stands in for the hash of an account that does not exist.
+	dummy string
+}
 
-// NewArgon2 allows one hash per CPU.
-func NewArgon2() Argon2 { return Argon2{slots: make(chan struct{}, runtime.GOMAXPROCS(0))} }
+// NewArgon2 allows one hash or verification per CPU, up to maxParallelHashes.
+func NewArgon2() Argon2 {
+	// Random bytes are a hash no password produces, and cost nothing to make at startup.
+	return Argon2{
+		slots: make(chan struct{}, min(runtime.GOMAXPROCS(0), maxParallelHashes)),
+		dummy: encodePHC(random(saltLength), random(hashLength)),
+	}
+}
 
 // Hash returns the password in the PHC string format.
 func (a Argon2) Hash(ctx context.Context, password string) (string, error) {
+	release, err := a.acquire(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	salt := random(saltLength)
+	hash := argon2.IDKey([]byte(password), salt, argonTime, argonMemoryKiB, argonThreads, hashLength)
+	return encodePHC(salt, hash), nil
+}
+
+// acquire waits for a free slot and returns the function that gives it back.
+func (a Argon2) acquire(ctx context.Context) (release func(), err error) {
 	select {
 	case a.slots <- struct{}{}:
-		defer func() { <-a.slots }()
+		return func() { <-a.slots }, nil
 	case <-ctx.Done():
-		return "", ctx.Err()
+		return nil, ctx.Err()
 	}
-	salt := make([]byte, saltLength)
-	_, _ = rand.Read(salt) // never fails: crypto/rand aborts the program instead
-	hash := argon2.IDKey([]byte(password), salt, argonTime, argonMemoryKiB, argonThreads, hashLength)
+}
+
+func random(n int) []byte {
+	b := make([]byte, n)
+	_, _ = rand.Read(b) // never fails: crypto/rand aborts the program instead
+	return b
+}
+
+func encodePHC(salt, hash []byte) string {
 	encode := base64.RawStdEncoding.EncodeToString
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		argon2.Version, argonMemoryKiB, argonTime, argonThreads, encode(salt), encode(hash)), nil
+		argon2.Version, argonMemoryKiB, argonTime, argonThreads, encode(salt), encode(hash))
 }

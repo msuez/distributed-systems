@@ -20,6 +20,8 @@ func toStatus(ctx context.Context, err error) error {
 		return status.Error(codes.InvalidArgument, invalid.Message)
 	case errors.Is(err, domain.ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, domain.ErrUnauthenticated):
+		return status.Error(codes.Unauthenticated, domain.ErrUnauthenticated.Error())
 	case errors.Is(err, application.ErrKeyReused):
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, application.ErrInProgress):

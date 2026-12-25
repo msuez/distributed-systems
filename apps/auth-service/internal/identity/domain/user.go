@@ -4,6 +4,7 @@ package domain
 import (
 	"net/mail"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -32,6 +33,10 @@ type User struct {
 	Email        string
 	PasswordHash string
 	Status       Status
+	// SessionVersion invalidates the tokens issued before it last changed.
+	SessionVersion int32
+	// CreatedAt is set by the store.
+	CreatedAt time.Time
 }
 
 // NewUser validates and normalizes the input of a registration.
