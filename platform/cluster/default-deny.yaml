@@ -1,0 +1,70 @@
+# Nothing may talk to, or from, a pod of these namespaces unless another policy allows it. Each chart
+# allows what its own workloads need.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: apps }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: data }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: observability }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# The same inside the mesh, for workloads that have no policy of their own.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: default-deny, namespace: apps }
+spec: {}
+---
+# The one door from outside: it takes HTTP from anywhere and reaches only what it publishes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: istio-ingress, namespace: istio-ingress }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: istio-ingress }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 80 }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: istio-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: istiod }
+      ports: [{ port: 15012 }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: apps }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: webapp }
+      ports: [{ port: 3000 }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: apps }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: api-gateway }
+      ports: [{ port: 8080 }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: observability }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: jaeger }
+      ports: [{ port: 16686 }]
