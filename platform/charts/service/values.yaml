@@ -60,7 +60,7 @@ loggerSidecar:
   image:
     repository: localhost/logger-sidecar
     # Written by scripts/release.sh: the only place, shared by every service.
-    tag: "9eb046720c86"
+    tag: "d74378d8426f"
   resources:
     requests: { cpu: 5m, memory: 16Mi }
     limits: { memory: 96Mi }
