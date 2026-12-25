@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ada, alertWith, expect, test } from './fixtures.ts';
+import { signups, statusPage } from './registration.ts';
 
 const fill = async (page: Page, email = 'grace@example.com') => {
   await page.goto('/signup');
@@ -24,7 +25,7 @@ test('invalid fields are described inline and the first one is focused', async (
   await expect(email).toHaveAccessibleDescription('Enter your email address.');
   await expect(page.getByLabel('Password')).toHaveAccessibleDescription(/at least 10/);
   await expect(page.getByLabel('Name')).toHaveValue('Grace');
-  expect(gateway.requests).toHaveLength(0);
+  expect(signups(gateway)).toHaveLength(0);
 });
 
 test('a retry after 503 reuses the idempotency key', async ({ page, gateway }) => {
@@ -37,8 +38,8 @@ test('a retry after 503 reuses the idempotency key', async ({ page, gateway }) =
 
   await retype(page);
   await submit(page);
-  await expect(page).toHaveURL('/signin?registered=1');
-  const [first, second] = gateway.requests.map(({ headers }) => headers['idempotency-key']);
+  await expect(page).toHaveURL(statusPage);
+  const [first, second] = signups(gateway).map(({ headers }) => headers['idempotency-key']);
   expect(second).toBe(first);
 });
 
@@ -48,7 +49,7 @@ test('a final failure and edited values each get a new key', async ({ page, gate
   await expect(alertWith(page, 'already exists')).toBeVisible();
   await retype(page);
   await submit(page);
-  await expect.poll(() => gateway.requests.length).toBe(2);
+  await expect.poll(() => signups(gateway).length).toBe(2);
   await expect(page.getByRole('button', { name: 'Create account' })).toBeEnabled();
 
   gateway.failures.push('service_unavailable');
@@ -59,9 +60,9 @@ test('a final failure and edited values each get a new key', async ({ page, gate
   await page.getByLabel('Name').fill('Grace B. Hopper');
   await retype(page);
   await submit(page);
-  await expect(page).toHaveURL('/signin?registered=1');
+  await expect(page).toHaveURL(statusPage);
 
-  const keys = gateway.requests.map(({ headers }) => headers['idempotency-key']);
+  const keys = signups(gateway).map(({ headers }) => headers['idempotency-key']);
   expect(new Set(keys).size).toBe(4);
 });
 
@@ -71,8 +72,8 @@ test('a pending submission disables the button and is sent once', async ({ page,
   await page.getByRole('button', { name: 'Create account' }).dblclick();
 
   await expect(page.getByRole('button', { name: /Creating/ })).toBeDisabled();
-  await expect(page).toHaveURL('/signin?registered=1');
-  expect(gateway.requests).toHaveLength(1);
+  await expect(page).toHaveURL(statusPage);
+  expect(signups(gateway)).toHaveLength(1);
 });
 
 test('rate limiting is explained', async ({ page, gateway }) => {
@@ -97,6 +98,6 @@ test('a network error between browser and app keeps the form and the key', async
   await page.unroute('**/signup');
   await retype(page);
   await submit(page);
-  await expect(page).toHaveURL('/signin?registered=1');
-  expect(gateway.requests).toHaveLength(1);
+  await expect(page).toHaveURL(statusPage);
+  expect(signups(gateway)).toHaveLength(1);
 });

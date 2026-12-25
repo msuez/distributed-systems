@@ -19,8 +19,7 @@ export default async function SigninPage({ searchParams }: Props) {
       {registered === '1' && (
         <p role="status" className="flex gap-2 rounded-lg border bg-muted p-3 text-sm">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          Your registration was received. Sign in below; if it does not work yet, wait a few seconds
-          and try again.
+          Your account is ready. Sign in below.
         </p>
       )}
       <SigninForm />

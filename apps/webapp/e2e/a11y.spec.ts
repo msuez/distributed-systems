@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { crowd } from './crowd.ts';
 import { expect, signInAsAda, test } from './fixtures.ts';
+import { registered } from './registration.ts';
 
 const widths = [375, 768, 1440];
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -94,6 +95,35 @@ for (const theme of ['dark', 'light']) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await audit(page);
+    }
+  });
+}
+
+for (const theme of ['dark', 'light']) {
+  test(`the states of /signup/[id] are accessible in ${theme}`, async ({
+    page,
+    context,
+    baseURL,
+    gateway,
+  }) => {
+    await context.addCookies([{ name: 'theme', value: theme, url: baseURL }]);
+    const states = [
+      { text: 'Setting up your account', status: 'pending', query: '' },
+      { text: 'cannot check right now', status: 'pending', query: '', down: true },
+      { text: 'Still working on it', status: 'pending', query: '?check=18' },
+      { text: 'Your account is ready', status: 'active', query: '' },
+      { text: 'No account was created', status: 'rejected', query: '' },
+      { text: 'could not find that registration', status: 'pending', query: '-unknown' },
+    ] as const;
+    for (const state of states) {
+      const path = registered(gateway, state.status);
+      gateway.down = 'down' in state;
+      await page.goto(`${path}${state.query}`);
+      await expect(page.getByRole('main')).toContainText(state.text);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await audit(page);
+      }
     }
   });
 }

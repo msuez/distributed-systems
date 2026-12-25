@@ -1,7 +1,14 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import type { FakeListedUser } from './fake-directory.ts';
 
-export type FakeUser = { id: string; name: string; email: string; password: string };
+export type FakeStatus = 'pending' | 'active' | 'rejected';
+export type FakeUser = {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  status: FakeStatus;
+};
 export type FakeRequest = {
   path: string;
   headers: IncomingHttpHeaders;
@@ -11,6 +18,7 @@ export type FakeRequest = {
 const statuses: Record<string, number> = {
   invalid_request: 400,
   unauthenticated: 401,
+  not_found: 404,
   already_exists: 409,
   request_in_progress: 409,
   rate_limited: 429,
@@ -23,6 +31,7 @@ export const ada: FakeUser = {
   name: 'Ada Lovelace',
   email: 'ada@example.com',
   password: 'correct-horse-battery',
+  status: 'active',
 };
 
 const listedAda = { id: ada.id, name: ada.name, createdAt: '2026-03-14T10:00:00Z' };
@@ -32,10 +41,19 @@ export const createState = () => {
     users: new Map<string, FakeUser>(),
     tokens: new Map<string, FakeUser>(),
     directory: [] as FakeListedUser[],
+    // What a new registration answers, and the stored responses of idempotent retries.
+    signupStatus: 'pending' as FakeStatus,
+    replies: new Map<string, [number, object]>(),
     requests: [] as FakeRequest[],
     failures: [] as string[],
     down: false,
     delayMs: 0,
+    // Finishes (or not) the registration running in the background.
+    settle: (email: string, status: FakeStatus) => {
+      const user = state.users.get(email);
+      if (!user) throw new Error(`no registration for ${email}`);
+      user.status = status;
+    },
     problem: (code: string): [number, object] => {
       const status = statuses[code] ?? 500;
       return [status, { title: code, status, code }];
@@ -44,6 +62,8 @@ export const createState = () => {
       state.users = new Map([[ada.email, ada]]);
       state.directory = [listedAda];
       state.tokens.clear();
+      state.replies.clear();
+      state.signupStatus = 'pending';
       state.requests.length = 0;
       state.failures.length = 0;
       state.down = false;

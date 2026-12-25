@@ -8,8 +8,11 @@ test('signing up leads to sign-in with a confirmation', async ({ page, gateway }
   await page.getByLabel('Password').fill('a-long-password');
   await page.getByRole('button', { name: 'Create account' }).click();
 
+  await expect(page.getByRole('status')).toContainText('Setting up your account');
+  gateway.settle('grace@example.com', 'active');
+  await page.getByRole('link', { name: 'Sign in' }).last().click();
   await expect(page).toHaveURL('/signin?registered=1');
-  await expect(page.getByRole('status')).toContainText('registration was received');
+  await expect(page.getByRole('status')).toContainText('Your account is ready');
   expect(gateway.requests[0]?.headers['idempotency-key']).toMatch(/^[A-Za-z0-9_-]{16,128}$/);
 });
 

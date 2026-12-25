@@ -16,8 +16,6 @@ export async function signupAction(_previous: FormState, data: FormData): Promis
 
   const result = await signup(body, field(data, 'idempotencyKey'));
   if (!result.ok) return failed(result.code, result.retryAfter);
-  if (result.data.status === 'rejected') {
-    return { code: 'invalid_request', message: 'We could not complete your registration.' };
-  }
-  redirect('/signin?registered=1');
+  const { id, status } = result.data;
+  redirect(status === 'active' ? '/signin?registered=1' : `/signup/${id}`);
 }
