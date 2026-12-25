@@ -8,8 +8,11 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.14.0
+	github.com/rabbitmq/amqp091-go v1.17.0
 	github.com/redis/go-redis/v9 v9.24.1
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.73.0
+	go.opentelemetry.io/otel v1.48.0
+	go.opentelemetry.io/otel/trace v1.48.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/grpc v1.86.0
@@ -53,10 +56,8 @@ require (
 	github.com/ugorji/go/codec v1.3.1 // indirect
 	go.mongodb.org/mongo-driver/v2 v2.5.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
-	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
-	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.uber.org/atomic v1.12.0 // indirect
 	golang.org/x/arch v0.22.0 // indirect
 	golang.org/x/net v0.65.0 // indirect

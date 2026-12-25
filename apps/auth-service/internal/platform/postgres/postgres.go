@@ -62,3 +62,12 @@ func (d *DB) Ping(ctx context.Context) error {
 	}
 	return conns.PingContext(ctx)
 }
+
+// Close closes the pool, after which no handle from From works.
+func (d *DB) Close() error {
+	conns, err := d.pool.DB()
+	if err != nil {
+		return err
+	}
+	return conns.Close()
+}

@@ -56,7 +56,7 @@ func NewUser(name, email string) (User, error) {
 	if err != nil {
 		return User{}, err
 	}
-	return User{ID: id, Name: name, Email: email, Status: StatusActive}, nil
+	return User{ID: id, Name: name, Email: email, Status: StatusPending}, nil
 }
 
 // NormalizeEmail returns the form under which an address is stored and compared.

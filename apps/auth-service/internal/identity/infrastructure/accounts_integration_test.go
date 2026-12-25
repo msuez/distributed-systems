@@ -32,7 +32,7 @@ func TestSignedUpUserIsFoundByEmailAndID(t *testing.T) {
 	if byEmail != byID {
 		t.Errorf("by email %v, by id %v", byEmail.ID, byID.ID)
 	}
-	if byID.ID != created.UserID || byID.Name != "Ada" || byID.Email != in.Email || byID.Status != domain.StatusActive ||
+	if byID.ID != created.UserID || byID.Name != "Ada" || byID.Email != in.Email || byID.Status != domain.StatusPending ||
 		byID.SessionVersion != 1 || byID.CreatedAt.IsZero() || byID.PasswordHash == "" {
 		t.Errorf("found %v %q %v version %d created %v", byID.ID, byID.Name, byID.Status, byID.SessionVersion, byID.CreatedAt)
 	}

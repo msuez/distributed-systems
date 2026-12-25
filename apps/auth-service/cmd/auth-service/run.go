@@ -20,6 +20,7 @@ import (
 	"distributed-systems/apps/auth-service/internal/platform/postgres"
 	"distributed-systems/platform/libs/go/cache"
 	authv1 "distributed-systems/platform/libs/go/gen/auth/v1"
+	"distributed-systems/platform/libs/go/messaging"
 )
 
 const (
@@ -45,11 +46,20 @@ func run(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 	keys := infrastructure.Idempotency{DB: db, Secret: []byte(cfg.IdempotencySecret)}
 	// One hasher for sign-up and sign-in, so both share its concurrency limit.
 	users, passwords := infrastructure.Users{DB: db}, infrastructure.NewArgon2()
 	directory := infrastructure.NewCachedDirectory(infrastructure.Directory{DB: db}, rdb)
-	signups := application.Signup{Users: users, Hasher: passwords, Idempotency: keys, Listings: directory}
+	broker, err := messaging.Connect(cfg.AMQPURL, "auth")
+	if err != nil {
+		return err
+	}
+	defer broker.Close()
+	signups := application.Signup{
+		Users: users, Hasher: passwords, Idempotency: keys, Deadline: cfg.SignupDeadline,
+		Sagas: infrastructure.Sagas{DB: db}, Commands: infrastructure.Outbox{DB: db},
+	}
 	grpcServer := grpcserver.New()
 	authv1.RegisterAuthServiceServer(grpcServer, presentation.Server{
 		Signups:        signups,
@@ -69,6 +79,7 @@ func run(ctx context.Context, cfg config.Config) error {
 		return nil
 	})
 	g.Go(func() error { return every(ctx, keyCleanupInterval, "remove expired keys", keys.RemoveExpired) })
+	runSaga(ctx, g, db, broker, directory)
 	g.Go(func() error {
 		<-ctx.Done()
 		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)

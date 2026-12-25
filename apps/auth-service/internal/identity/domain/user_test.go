@@ -19,7 +19,7 @@ func TestNewUserNormalizesInput(t *testing.T) {
 	if u.ID.Version() != 7 {
 		t.Errorf("ID version = %d, want 7", u.ID.Version())
 	}
-	if u.Status != domain.StatusActive {
+	if u.Status != domain.StatusPending {
 		t.Errorf("status = %q", u.Status)
 	}
 }

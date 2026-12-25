@@ -2,6 +2,7 @@ package infrastructure
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -15,8 +16,9 @@ import (
 )
 
 const (
-	// The version changes when the cached shape does, so old entries are not read back.
-	directoryPrefix = "auth:users:v1:"
+	// The version changes when what may be cached does, so entries of another version are not read.
+	// v1 also held profiles that were not active.
+	directoryPrefix = "auth:users:v2:"
 	listTTL         = time.Minute
 	profileTTL      = 5 * time.Minute
 )
@@ -50,18 +52,34 @@ func (c *CachedDirectory) ListActive(ctx context.Context, after uuid.UUID, limit
 	}
 	generation, err := c.generation.Current(ctx)
 	if err != nil {
-		// Without a generation a page could outlive the registration that changes it.
+		// Without a generation a page could outlive the activation that changes it.
 		slog.WarnContext(ctx, "cache unavailable", "operation", "generation", "error", err)
 		return c.pages.Share(ctx, fmt.Sprintf("list:%d", limit), load)
 	}
 	return c.pages.Get(ctx, fmt.Sprintf("%slist:%s:%d", directoryPrefix, generation, limit), load)
 }
 
-// Find implements application.Directory. An unknown user is an error, so it is not cached.
+// notCacheableError carries a profile past the cache, which keeps no result of a failed load.
+type notCacheableError struct{ user domain.PublicUser }
+
+func (notCacheableError) Error() string { return "profile is not cached" }
+
+// Find implements application.Directory. Only active profiles are cached: no other change
+// follows activation, so no profile ever has to be removed. An unknown user is an error, so it
+// is not cached either.
 func (c *CachedDirectory) Find(ctx context.Context, id uuid.UUID) (domain.PublicUser, error) {
-	return c.profiles.Get(ctx, directoryPrefix+"user:"+id.String(), func(ctx context.Context) (domain.PublicUser, error) {
-		return c.next.Find(ctx, id)
+	user, err := c.profiles.Get(ctx, directoryPrefix+"user:"+id.String(), func(ctx context.Context) (domain.PublicUser, error) {
+		user, err := c.next.Find(ctx, id)
+		if err == nil && user.Status != domain.StatusActive {
+			err = notCacheableError{user}
+		}
+		return user, err
 	})
+	var skipped notCacheableError
+	if errors.As(err, &skipped) {
+		return skipped.user, nil
+	}
+	return user, err
 }
 
 // Expire implements application.Listings by making every cached page unreachable.

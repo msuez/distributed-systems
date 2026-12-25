@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -22,18 +23,21 @@ type SignupResult struct {
 	Status domain.Status `json:"status"`
 }
 
-// Listings is the cached list of users, which a registration makes outdated.
+// Listings is the cached list of active users, which an activation makes outdated.
 type Listings interface {
-	// Expire logs its own failures: they must not fail a registration.
+	// Expire logs its own failures: they must not fail an activation.
 	Expire(ctx context.Context)
 }
 
-// Signup registers a user.
+// Signup registers a pending user and asks for their contact to be created.
 type Signup struct {
-	Listings    Listings
 	Users       Users
 	Hasher      Hasher
 	Idempotency Idempotency
+	Sagas       Sagas
+	Commands    Commands
+	// Deadline is how long a registration waits for its answer.
+	Deadline time.Duration
 }
 
 // Execute registers the user once per key and reports whether the result is a stored one.
@@ -52,12 +56,13 @@ func (s Signup) Execute(ctx context.Context, key string, in SignupInput) (result
 	call := KeyedCall{Method: "signup", Key: key, Request: in}
 	replayed, err = s.Idempotency.Once(ctx, call, &result, func(ctx context.Context) error {
 		result = SignupResult{UserID: user.ID, Status: user.Status}
-		return s.Users.Add(ctx, user)
+		if err := s.Users.Add(ctx, user); err != nil {
+			return err
+		}
+		if err := s.Sagas.Start(ctx, user.ID, s.Deadline); err != nil {
+			return err
+		}
+		return s.Commands.CreateContact(ctx, user)
 	})
-	if err == nil {
-		// Also on a replay: the first attempt may have died right after its commit. The account
-		// exists by now, so the caller going away does not stop this.
-		s.Listings.Expire(context.WithoutCancel(ctx))
-	}
 	return result, replayed, err
 }

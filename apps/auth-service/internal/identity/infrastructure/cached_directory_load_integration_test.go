@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"distributed-systems/apps/auth-service/internal/identity/application"
+	"distributed-systems/apps/auth-service/internal/identity/domain"
 	"distributed-systems/apps/auth-service/internal/identity/infrastructure"
 )
 
@@ -59,5 +60,24 @@ func TestOnlyTheFirstPageIsCached(t *testing.T) {
 	keys, err := rdb.Keys(t.Context(), "*"+cursor.String()+"*").Result()
 	if err != nil || len(keys) != 0 || source.lists.Load() != 2 {
 		t.Errorf("keys %v, database reads %d, err %v", keys, source.lists.Load(), err)
+	}
+}
+
+func TestDirectoryAndActivationWorkWithoutRedis(t *testing.T) {
+	db, signup := setup(t)
+	source := &counted{Directory: infrastructure.Directory{DB: db}}
+	cached := infrastructure.NewCachedDirectory(source, redisAt(t, "redis://127.0.0.1:1"))
+	id := register(t, db, signup, domain.StatusPending)
+	if err := completion(db, cached).Execute(t.Context(), newMessageID(t), id.String()); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		newest(t, cached)
+		if got, err := cached.Find(t.Context(), id); err != nil || got.ID != id {
+			t.Fatalf("got %v, %v", got.ID, err)
+		}
+	}
+	if source.lists != 2 || source.finds != 2 {
+		t.Errorf("reads = %d and %d, want 2 and 2", source.lists, source.finds)
 	}
 }

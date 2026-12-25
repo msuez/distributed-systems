@@ -53,12 +53,18 @@ func newest(t *testing.T, directory application.Directory) uuid.UUID {
 	return page.Users[0].ID
 }
 
-func TestSignupShowsUpInTheCachedList(t *testing.T) {
+func TestActivationShowsUpInTheCachedList(t *testing.T) {
 	db, signup := setup(t)
 	source := &counted{Directory: infrastructure.Directory{DB: db}}
 	cached := infrastructure.NewCachedDirectory(source, redisAt(t, os.Getenv("REDIS_URL")))
-	signup.Listings = cached
-	first := register(t, db, signup, domain.StatusActive)
+	complete := completion(db, cached)
+	activate := func(id uuid.UUID) {
+		if err := complete.Execute(t.Context(), newMessageID(t), id.String()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first := register(t, db, signup, domain.StatusPending)
+	activate(first)
 	for range 2 {
 		if got := newest(t, cached); got != first {
 			t.Fatalf("newest = %v, want %v", got, first)
@@ -67,9 +73,31 @@ func TestSignupShowsUpInTheCachedList(t *testing.T) {
 	if source.lists != 1 {
 		t.Fatalf("database reads = %d, want 1", source.lists)
 	}
-	second := register(t, db, signup, domain.StatusActive)
+	second := register(t, db, signup, domain.StatusPending)
+	if got := newest(t, cached); got != first || source.lists != 1 {
+		t.Fatalf("a pending user changed the list: newest %v, reads %d", got, source.lists)
+	}
+	activate(second)
 	if got := newest(t, cached); got != second || source.lists != 2 {
 		t.Errorf("newest = %v, want %v, reads %d", got, second, source.lists)
+	}
+}
+
+func TestPendingAndRejectedProfilesAreReadEveryTime(t *testing.T) {
+	db, signup := setup(t)
+	source := &counted{Directory: infrastructure.Directory{DB: db}}
+	cached := infrastructure.NewCachedDirectory(source, redisAt(t, os.Getenv("REDIS_URL")))
+	for _, status := range []domain.Status{domain.StatusPending, domain.StatusRejected} {
+		id := register(t, db, signup, status)
+		source.finds = 0
+		for range 2 {
+			if got, err := cached.Find(t.Context(), id); err != nil || got.ID != id || got.Status != status {
+				t.Fatalf("got %+v, %v", got, err)
+			}
+		}
+		if source.finds != 2 {
+			t.Errorf("%s: database reads = %d, want 2", status, source.finds)
+		}
 	}
 }
 
@@ -89,7 +117,7 @@ func TestProfilesAreCachedAndUnknownUsersAreNot(t *testing.T) {
 	if source.finds != 1 || found[0].Name != found[1].Name || !found[0].CreatedAt.Equal(found[1].CreatedAt) {
 		t.Errorf("reads %d, got %+v and %+v", source.finds, found[0], found[1])
 	}
-	stored, err := rdb.Get(t.Context(), "auth:users:v1:user:"+id.String()).Result()
+	stored, err := rdb.Get(t.Context(), "auth:users:v2:user:"+id.String()).Result()
 	if err != nil || strings.Contains(stored, "@") || strings.Contains(stored, "argon2") {
 		t.Errorf("stored %q, %v", stored, err)
 	}
@@ -101,22 +129,5 @@ func TestProfilesAreCachedAndUnknownUsersAreNot(t *testing.T) {
 	}
 	if source.finds != 3 {
 		t.Errorf("reads = %d, want 3: unknown users are not cached", source.finds)
-	}
-}
-
-func TestDirectoryAndSignupWorkWithoutRedis(t *testing.T) {
-	db, signup := setup(t)
-	source := &counted{Directory: infrastructure.Directory{DB: db}}
-	cached := infrastructure.NewCachedDirectory(source, redisAt(t, "redis://127.0.0.1:1"))
-	signup.Listings = cached
-	id := register(t, db, signup, domain.StatusActive)
-	for range 2 {
-		newest(t, cached)
-		if got, err := cached.Find(t.Context(), id); err != nil || got.ID != id {
-			t.Fatalf("got %v, %v", got.ID, err)
-		}
-	}
-	if source.lists != 2 || source.finds != 2 {
-		t.Errorf("reads = %d and %d, want 2 and 2", source.lists, source.finds)
 	}
 }

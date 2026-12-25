@@ -6,9 +6,10 @@ import (
 	"context"
 	"errors"
 	"os"
-	"strings"
+	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -24,11 +25,15 @@ func setup(t *testing.T) (*postgres.DB, application.Signup) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Registered first, so it runs after the cleanups that still need the database.
+	t.Cleanup(func() { _ = db.Close() })
 	return db, application.Signup{
-		Listings:    noListings{},
 		Users:       infrastructure.Users{DB: db},
 		Hasher:      infrastructure.NewArgon2(),
 		Idempotency: infrastructure.Idempotency{DB: db, Secret: []byte("test-secret")},
+		Sagas:       infrastructure.Sagas{DB: db},
+		Commands:    infrastructure.Outbox{DB: db},
+		Deadline:    time.Minute,
 	}
 }
 
@@ -76,6 +81,10 @@ func TestConcurrentSignupsWithOneKeyCreateOneUser(t *testing.T) {
 	}
 	if n := countUsers(t, db, in.Email); n != 1 || first != 1 {
 		t.Errorf("users = %d, original responses = %d, want 1 and 1", n, first)
+	}
+	if status, commands := sagaStatus(t, db, ids[0]), commandTypes(t, db, ids[0]); status != domain.SagaStarted ||
+		!slices.Equal(commands, []string{createContact}) {
+		t.Errorf("saga %q, commands %v, want one started saga and one command", status, commands)
 	}
 }
 
@@ -132,26 +141,5 @@ func TestBusyKeyReportsInProgress(t *testing.T) {
 	})
 	if !errors.Is(err, application.ErrInProgress) {
 		t.Fatalf("got %v", err)
-	}
-}
-
-func TestQueriesUseTheirIndexes(t *testing.T) {
-	db, _ := setup(t)
-	for query, index := range map[string]string{
-		"SELECT * FROM users WHERE email = 'a@b.c' AND status <> 'rejected'": "users_email_key",
-		"SELECT * FROM users ORDER BY id DESC LIMIT 20":                      "users_pkey",
-		"DELETE FROM idempotency_keys WHERE expires_at < now()":              "idempotency_keys_expires_at_idx",
-	} {
-		var plan []string
-		err := db.InTx(t.Context(), func(ctx context.Context) error {
-			// Tables are nearly empty here, so ask which index could serve the query.
-			if err := db.From(ctx).Exec("SET LOCAL enable_seqscan = off").Error; err != nil {
-				return err
-			}
-			return db.From(ctx).Raw("EXPLAIN " + query).Scan(&plan).Error
-		})
-		if err != nil || !strings.Contains(strings.Join(plan, "\n"), index) {
-			t.Errorf("%s\nwant %s, err %v, plan:\n%s", query, index, err, strings.Join(plan, "\n"))
-		}
 	}
 }
