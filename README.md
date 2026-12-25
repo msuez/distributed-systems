@@ -13,9 +13,9 @@ make test-integration
 make dev
 ```
 
-`make dev` starts the data stores, applies the migrations and runs the auth service, the API gateway
-(<http://localhost:8088>) and the web app (<http://localhost:3000>) on this machine. Each run creates a
-new token signing key, so you sign in again after a restart.
+`make dev` starts the data stores, applies the migrations and runs the auth and notification services,
+the API gateway (<http://localhost:8088>) and the web app (<http://localhost:3000>) on this machine.
+Each run creates a new token signing key, so you sign in again after a restart.
 
 ## Run it on Kubernetes
 

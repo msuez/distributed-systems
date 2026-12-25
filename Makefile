@@ -3,8 +3,10 @@ GO_MODULES := platform/libs/go apps/auth-service
 export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
 export REDIS_URL ?= redis://127.0.0.1:56379/0
 export AMQP_URL ?= amqp://ds:local-only@127.0.0.1:56672
+export NOTIFICATION_DATABASE_URL ?= mysql://notification:local-only@127.0.0.1:53306/notification
 
-.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration test-e2e dev \
+.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration \
+	test-integration-go test-integration-ts test-e2e dev \
 	cloud cloud-plan manifests cluster aws-access release cluster-down
 
 help: ## List targets
@@ -23,8 +25,9 @@ deps-up: ## Start local data stores
 deps-down: ## Stop local data stores
 	$(COMPOSE) down
 
-migrate: ## Apply auth-service migrations
+migrate: ## Apply the services' database migrations
 	dbmate --url "$(AUTH_DATABASE_URL)" --migrations-dir apps/auth-service/migrations --no-dump-schema up
+	dbmate --url "$(NOTIFICATION_DATABASE_URL)" --migrations-dir apps/notification-service/migrations --no-dump-schema up
 
 contracts: ## Lint contracts and regenerate code
 	cd platform/contracts/proto && buf lint && buf generate
@@ -42,8 +45,16 @@ test: ## Run unit tests
 	pnpm test
 	@for m in $(GO_MODULES); do (cd $$m && go test -race ./...) || exit 1; done
 
+# Suites run at once, except notification-service: it consumes the queue auth-service's tests read.
 test-integration: deps-up migrate ## Run tests against real data stores
+	@$(MAKE) --no-print-directory -j2 test-integration-go test-integration-ts
+	pnpm --filter notification-service run test:integration
+
+test-integration-go:
 	@for m in $(GO_MODULES); do (cd $$m && go test -race -count=1 -tags=integration ./...) || exit 1; done
+
+test-integration-ts:
+	pnpm --filter @ds/messaging run test:integration
 
 test-e2e: ## Run the web app's browser tests against a fake gateway
 	pnpm --filter webapp test:e2e

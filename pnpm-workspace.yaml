@@ -1,5 +1,6 @@
 packages:
   - apps/api-gateway
+  - apps/notification-service
   - apps/webapp
   - platform/libs/ts/*
 allowBuilds:

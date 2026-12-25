@@ -1,0 +1,15 @@
+image:
+  repository: localhost/notification-service
+  # A placeholder until scripts/release.sh records the first build.
+  tag: "0000000"
+ports:
+  - { name: http, port: 8080 }
+env:
+  PORT: "8080"
+secret: local/notification-service
+migrations:
+  enabled: true
+  urlKey: NOTIFICATION_DATABASE_URL
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 256Mi }
