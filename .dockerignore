@@ -8,6 +8,7 @@
 **/*.md
 **/*.test.ts
 **/*_test.go
+**/src/testing
 .git
 .claude
 bin

@@ -306,6 +306,24 @@ importers:
         specifier: 2.17.0
         version: 2.17.0(@bufbuild/protobuf@2.17.0)
 
+  platform/libs/ts/messaging:
+    dependencies:
+      '@bufbuild/protobuf':
+        specifier: 2.17.0
+        version: 2.17.0
+      '@ds/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@ds/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+      '@opentelemetry/api':
+        specifier: ^1.9.0
+        version: 1.10.0
+      rabbitmq-client:
+        specifier: 5.2.0
+        version: 5.2.0
+
   platform/libs/ts/rpc:
     dependencies:
       '@bufbuild/protobuf':
@@ -1800,6 +1818,10 @@ packages:
   quick-format-unescaped@4.0.4:
     resolution: {integrity: sha512-tYC1Q1hgyRuHgloV/YXs2w15unPVh8qfu/qCTfhTYamaw7fyhumKa2yGpdSo87vY32rIclj+4fWYQXUMs9EHvg==}
 
+  rabbitmq-client@5.2.0:
+    resolution: {integrity: sha512-yg6iIUKLCjZ5pd3t2qK5XgEfeqq6ttCZlRgxpzNo+rPgXZ/UvWIasrjC7TuhxB43X+e386AKPiCdLL4TAkC8gA==}
+    engines: {node: '>=16'}
+
   range-parser@1.3.0:
     resolution: {integrity: sha512-hek2mFQpPuI4E1BBKrSto+BU3e3x4xuarsbiwr3+lf7p44juvFMV0XFWQAP3xUyqXA4RrXLIoaSUGbSt056ZMw==}
     engines: {node: '>= 0.6'}
@@ -3280,6 +3302,8 @@ snapshots:
       side-channel: 1.1.1
 
   quick-format-unescaped@4.0.4: {}
+
+  rabbitmq-client@5.2.0: {}
 
   range-parser@1.3.0: {}
 
