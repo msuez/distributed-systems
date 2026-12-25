@@ -53,6 +53,7 @@ describe('POST /auth/signup', () => {
   it.each([
     ['a missing field', { name: 'Ada' }, undefined],
     ['an unknown field', { ...body, role: 'admin' }, undefined],
+    ['a control character', { ...body, name: 'a\u0000' }, undefined],
     ['a short key', body, 'short'],
   ])('rejects %s without calling the service', async (_name, payload, key) => {
     const { app, keys } = setup();

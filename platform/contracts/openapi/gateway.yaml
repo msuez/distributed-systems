@@ -35,7 +35,9 @@ paths:
               schema: { $ref: "#/components/schemas/SignupResponse" }
         "400": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
 components:
   parameters:
@@ -57,7 +59,12 @@ components:
       additionalProperties: false
       required: [name, email, password]
       properties:
-        name: { type: string, minLength: 1, maxLength: 80, examples: [Ada Lovelace] }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: '^[^\x00-\x1F\x7F]+$'
+          examples: [Ada Lovelace]
         email: { type: string, minLength: 3, maxLength: 254, examples: [ada@example.com] }
         password: { type: string, format: password, minLength: 10, maxLength: 128 }
     SignupResponse:
@@ -75,4 +82,13 @@ components:
       properties:
         title: { type: string }
         status: { type: integer }
-        code: { type: string, examples: [email_taken] }
+        code:
+          type: string
+          enum:
+            - invalid_request
+            - already_exists
+            - request_in_progress
+            - idempotency_key_reused
+            - service_unavailable
+            - internal_error
+            - not_found
