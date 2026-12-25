@@ -47,7 +47,14 @@ func (i Idempotency) Once(ctx context.Context, call application.KeyedCall, resul
 		}
 		claim := tx.Exec(claimKey, call.Method, call.Key, fingerprint)
 		if claim.Error != nil {
+			if postgres.IsCode(claim.Error, lockNotAvailable) {
+				return application.ErrInProgress
+			}
 			return fmt.Errorf("claim key: %w", claim.Error)
+		}
+		// The limit is only for a busy key. The effect may wait for its own locks.
+		if err := tx.Exec("SET LOCAL lock_timeout = 0").Error; err != nil {
+			return fmt.Errorf("reset lock timeout: %w", err)
 		}
 		if claim.RowsAffected == 0 {
 			replayed = true
@@ -58,8 +65,8 @@ func (i Idempotency) Once(ctx context.Context, call application.KeyedCall, resul
 		}
 		return i.store(ctx, call, result)
 	})
-	if postgres.IsCode(err, lockNotAvailable) {
-		return false, application.ErrInProgress
+	if postgres.IsUnavailable(err) {
+		return false, fmt.Errorf("%w: %w", application.ErrUnavailable, err)
 	}
 	return replayed, err
 }

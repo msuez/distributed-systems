@@ -4,6 +4,7 @@ package domain
 import (
 	"net/mail"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -36,6 +37,9 @@ type User struct {
 // NewUser validates and normalizes the input of a registration.
 func NewUser(name, email string) (User, error) {
 	name = strings.TrimSpace(name)
+	if !isPlainText(name) {
+		return User{}, ValidationError{"name contains characters that are not allowed"}
+	}
 	if name == "" || utf8.RuneCountInString(name) > maxNameLength {
 		return User{}, ValidationError{"name must have between 1 and 80 characters"}
 	}
@@ -54,8 +58,13 @@ func NewUser(name, email string) (User, error) {
 func NormalizeEmail(email string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || len(email) > maxEmailLength {
+	if err != nil || !isPlainText(email) || parsed.Address != email || len(email) > maxEmailLength {
 		return "", ValidationError{"email is not valid"}
 	}
 	return email, nil
+}
+
+// isPlainText excludes control characters, which have no use here and PostgreSQL may reject.
+func isPlainText(s string) bool {
+	return utf8.ValidString(s) && !strings.ContainsFunc(s, unicode.IsControl)
 }

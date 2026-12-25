@@ -28,6 +28,9 @@ func toStatus(ctx context.Context, err error) error {
 		return status.FromContextError(ctx.Err()).Err()
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(context.DeadlineExceeded).Err()
+	case errors.Is(err, application.ErrUnavailable):
+		slog.WarnContext(ctx, "dependency unavailable", "error", err)
+		return status.Error(codes.Unavailable, application.ErrUnavailable.Error())
 	}
 	slog.ErrorContext(ctx, "request failed", "error", err)
 	return status.Error(codes.Internal, "internal error")

@@ -3,6 +3,7 @@ package presentation_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -54,6 +55,7 @@ func TestSignupTranslatesErrors(t *testing.T) {
 		codes.AlreadyExists:      domain.ErrEmailTaken,
 		codes.FailedPrecondition: application.ErrKeyReused,
 		codes.Aborted:            application.ErrInProgress,
+		codes.Unavailable:        fmt.Errorf("insert: %w", application.ErrUnavailable),
 		codes.DeadlineExceeded:   context.DeadlineExceeded,
 		codes.Internal:           errors.New("secret detail"),
 	} {

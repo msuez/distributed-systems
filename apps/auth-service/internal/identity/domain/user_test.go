@@ -28,6 +28,10 @@ func TestNewUserRejectsInvalidInput(t *testing.T) {
 	for name, in := range map[string][2]string{
 		"blank name":     {"  ", "ada@example.com"},
 		"long name":      {strings.Repeat("a", 81), "ada@example.com"},
+		"NUL in name":    {"a\x00", "ada@example.com"},
+		"newline inside": {"a\nb", "ada@example.com"},
+		"broken UTF-8":   {"a\xff", "ada@example.com"},
+		"NUL in email":   {"Ada", "\"a\x00\"@example.com"},
 		"no at sign":     {"Ada", "ada.example.com"},
 		"no domain":      {"Ada", "ada@"},
 		"display format": {"Ada", "Ada <ada@example.com>"},

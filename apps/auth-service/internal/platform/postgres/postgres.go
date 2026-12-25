@@ -3,10 +3,8 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -63,10 +61,4 @@ func (d *DB) Ping(ctx context.Context) error {
 		return err
 	}
 	return conns.PingContext(ctx)
-}
-
-// IsCode reports whether err is a PostgreSQL error with the given SQLSTATE.
-func IsCode(err error, code string) bool {
-	var pg *pgconn.PgError
-	return errors.As(err, &pg) && pg.Code == code
 }

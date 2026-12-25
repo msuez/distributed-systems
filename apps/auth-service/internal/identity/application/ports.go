@@ -13,6 +13,8 @@ var (
 	ErrKeyReused = errors.New("idempotency key was used for another request")
 	// ErrInProgress means the same operation is still running.
 	ErrInProgress = errors.New("the same request is still in progress")
+	// ErrUnavailable means a dependency cannot answer now and the call may be repeated.
+	ErrUnavailable = errors.New("dependency is unavailable")
 )
 
 // Users stores accounts.
