@@ -1,0 +1,13 @@
+**/node_modules
+**/.env*
+**/*.md
+**/*.test.ts
+**/*_test.go
+.git
+.claude
+bin
+infra
+docs
+platform/argocd
+platform/charts
+platform/values
