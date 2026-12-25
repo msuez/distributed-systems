@@ -5,6 +5,8 @@ import { httpError } from './problem.ts';
 export interface RateLimits {
   signin: number;
   signup: number;
+  recovery: number;
+  reset: number;
 }
 
 const windowMs = 60_000;
@@ -26,5 +28,14 @@ const perMinute = (limit: number) =>
   });
 
 /** Mounted ahead of body parsing and validation, so refused requests cost as little as possible. */
-export const rateLimits = ({ signin = 10, signup = 30 }: Partial<RateLimits> = {}) =>
-  Router().post('/auth/signin', perMinute(signin)).post('/auth/signup', perMinute(signup));
+export const rateLimits = ({
+  signin = 10,
+  signup = 30,
+  recovery = 5,
+  reset = 10,
+}: Partial<RateLimits> = {}) =>
+  Router()
+    .post('/auth/signin', perMinute(signin))
+    .post('/auth/signup', perMinute(signup))
+    .post('/auth/recovery', perMinute(recovery))
+    .post('/auth/recovery/:rescue_token', perMinute(reset));
