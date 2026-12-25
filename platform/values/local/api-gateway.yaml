@@ -1,0 +1,13 @@
+image:
+  repository: localhost/api-gateway
+  tag: "0000000"
+ports:
+  - { name: http, port: 8080 }
+env:
+  PORT: "8080"
+  AUTH_SERVICE_URL: http://auth-service:50051
+route:
+  host: api.localhost
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 256Mi }

@@ -1,0 +1,13 @@
+image:
+  repository: localhost/auth-service
+  tag: "0000000"
+ports:
+  - { name: grpc, port: 50051 }
+  - { name: http, port: 8081 }
+secret: local/auth-service
+migrations:
+  enabled: true
+  urlKey: AUTH_DATABASE_URL
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 384Mi } # each parallel password hash needs 19 MiB

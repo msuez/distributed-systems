@@ -1,0 +1,10 @@
+postgres:
+  image: postgres:18-alpine
+  # Secrets Manager secret that holds POSTGRES_PASSWORD.
+  secret: local/postgres
+  user: auth
+  database: auth
+  storage: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }

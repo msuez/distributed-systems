@@ -1,0 +1,22 @@
+{{- with .Values.route }}
+{{- if .host }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ $.Release.Name }}
+  labels:
+    {{- include "service.labels" $ | nindent 4 }}
+spec:
+  hosts: [{{ .host | quote }}]
+  gateways: [istio-ingress/public]
+  http:
+    - route:
+        - destination:
+            host: {{ $.Release.Name }}
+            {{- range $.Values.ports }}
+            {{- if eq .name $.Values.route.port }}
+            port: { number: {{ .port }} }
+            {{- end }}
+            {{- end }}
+{{- end }}
+{{- end }}
