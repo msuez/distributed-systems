@@ -29,6 +29,14 @@ type getUserUseCase interface {
 	Execute(ctx context.Context, userID string) (domain.PublicUser, error)
 }
 
+type requestRecoveryUseCase interface {
+	Execute(ctx context.Context, key, email string) (bool, error)
+}
+
+type resetPasswordUseCase interface {
+	Execute(ctx context.Context, key string, in application.ResetPasswordInput) (bool, error)
+}
+
 // Server implements AuthService.
 type Server struct {
 	authv1.UnimplementedAuthServiceServer
@@ -37,4 +45,6 @@ type Server struct {
 	Profiles       getProfileUseCase
 	Listing        listUsersUseCase
 	Lookup         getUserUseCase
+	Recovery       requestRecoveryUseCase
+	Reset          resetPasswordUseCase
 }

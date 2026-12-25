@@ -68,13 +68,15 @@ func run(ctx context.Context, cfg config.Config) error {
 		Sagas: infrastructure.Sagas{DB: db}, Commands: infrastructure.Outbox{DB: db},
 	}
 	grpcServer := grpcserver.New()
-	authv1.RegisterAuthServiceServer(grpcServer, presentation.Server{
+	server := presentation.Server{
 		Signups:        signups,
 		Authentication: application.Signin{Users: users, Passwords: passwords, Tokens: tokens},
 		Profiles:       application.GetProfile{Users: users},
 		Listing:        application.ListUsers{Directory: directory},
 		Lookup:         application.GetUser{Directory: directory},
-	})
+	}
+	server.Recovery, server.Reset = recoveryUseCases(db, keys, passwords)
+	authv1.RegisterAuthServiceServer(grpcServer, server)
 	opsServer := ops.NewServer(cfg.HTTPAddr, db.Ping, presentation.JWKSRoute(tokens.JWKS()))
 
 	g, ctx := errgroup.WithContext(ctx)
@@ -87,6 +89,7 @@ func run(ctx context.Context, cfg config.Config) error {
 	})
 	g.Go(func() error { return every(ctx, keyCleanupInterval, "remove expired keys", keys.RemoveExpired) })
 	runSaga(ctx, g, db, broker, publisher, directory)
+	runRecovery(ctx, g, db, broker)
 	g.Go(func() error {
 		<-ctx.Done()
 		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
