@@ -19,6 +19,8 @@ describe('SIGTERM while a statement hangs', () => {
         ...process.env,
         AMQP_URL: amqpUrl,
         NOTIFICATION_DATABASE_URL: proxy.url,
+        KAFKA_BROKERS: '127.0.0.1:1',
+        WEB_URL: 'http://localhost:3000',
         PORT: String(port),
       },
       stdio: 'ignore',

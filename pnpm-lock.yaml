@@ -252,6 +252,9 @@ importers:
       '@ds/contracts':
         specifier: workspace:*
         version: link:../../platform/libs/ts/contracts
+      '@ds/events':
+        specifier: workspace:*
+        version: link:../../platform/libs/ts/events
       '@ds/messaging':
         specifier: workspace:*
         version: link:../../platform/libs/ts/messaging
