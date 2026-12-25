@@ -1,0 +1,66 @@
+asyncapi: 3.0.0
+info:
+  title: Domain events
+  version: 1.0.0
+  description: |
+    Facts that any number of services may read or replay, sent over Kafka.
+
+    A topic is named <context>.<entity>.<fact>.v<major>. The record key is the id of the entity, so
+    the events of one entity stay in order. A topic has 3 partitions, and whoever uses it first
+    creates it. Events carry ids, never personal data.
+
+    Publishing: through the outbox of the service that owns the fact, with acknowledgement of all
+    in-sync replicas. Delivery is at least once.
+
+    Consuming: one consumer group per service, named after it, which starts at the earliest record. An
+    offset is committed only after its record was handled. A failing record is retried in place for
+    about 5 minutes, which holds back its partition, and then copied to
+    <topic>.<group>.dead with its key, headers and value unchanged. A record without a valid
+    message-id or with an undecodable value goes there at once.
+defaultContentType: application/protobuf
+servers:
+  cluster:
+    host: kafka.data.svc.cluster.local:9092
+    protocol: kafka
+channels:
+  userRegistered:
+    address: identity.user.registered.v1
+    summary: Users who finished signing up. Owned by auth-service.
+    messages:
+      UserRegistered: { $ref: "#/components/messages/UserRegistered" }
+    bindings:
+      kafka: { partitions: 3, replicas: 1, bindingVersion: 0.5.0 }
+  userRegisteredDead:
+    address: identity.user.registered.v1.notification-service.dead
+    summary: Events notification-service could not handle.
+    messages:
+      UserRegistered: { $ref: "#/components/messages/UserRegistered" }
+operations:
+  publishUserRegistered:
+    action: send
+    summary: auth-service, when the sign-up saga completes.
+    channel: { $ref: "#/channels/userRegistered" }
+  sendWelcome:
+    action: receive
+    summary: notification-service sends the welcome email.
+    channel: { $ref: "#/channels/userRegistered" }
+components:
+  messages:
+    UserRegistered:
+      headers:
+        type: object
+        required: [message-id]
+        properties:
+          message-id:
+            { type: string, format: uuid, description: UUIDv7 fixed when the event happened }
+          traceparent: { type: string, description: W3C trace context of the change }
+      payload:
+        schemaFormat: application/vnd.google.protobuf;version=3
+        schema: |
+          syntax = "proto3";
+          // proto/identity/v1/user_registered.proto
+          message UserRegistered { string user_id = 1; }
+      bindings:
+        kafka:
+          key: { type: string, format: uuid, description: user_id }
+          bindingVersion: 0.5.0
