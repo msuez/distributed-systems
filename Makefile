@@ -1,0 +1,46 @@
+COMPOSE := docker compose -f infra/local/compose/compose.yaml
+GO_MODULES := platform/libs/go apps/auth-service
+export AUTH_DATABASE_URL ?= postgres://auth:local-only@127.0.0.1:55432/auth?sslmode=disable
+
+.PHONY: help tools install deps-up deps-down migrate contracts contracts-check lint test test-integration dev
+
+help: ## List targets
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
+
+tools: ## Install command-line tools
+	brew bundle
+
+install: ## Install dependencies and git hooks
+	pnpm install
+	lefthook install
+
+deps-up: ## Start local data stores
+	$(COMPOSE) up -d --wait
+
+deps-down: ## Stop local data stores
+	$(COMPOSE) down
+
+migrate: ## Apply auth-service migrations
+	dbmate --url "$(AUTH_DATABASE_URL)" --migrations-dir apps/auth-service/migrations --no-dump-schema up
+
+contracts: ## Lint contracts and regenerate code
+	cd platform/contracts/proto && buf lint && buf generate
+
+contracts-check: contracts ## Fail when generated code is stale
+	git diff --exit-code -- platform/libs
+
+lint: ## Lint everything
+	scripts/check-file-length.sh
+	pnpm lint
+	pnpm typecheck
+	@for m in $(GO_MODULES); do (cd $$m && golangci-lint run ./...) || exit 1; done
+
+test: ## Run unit tests
+	pnpm test
+	@for m in $(GO_MODULES); do (cd $$m && go test -race ./...) || exit 1; done
+
+test-integration: deps-up migrate ## Run tests against real data stores
+	cd apps/auth-service && go test -race -count=1 -tags=integration ./...
+
+dev: deps-up migrate ## Run the services with reload disabled
+	scripts/dev.sh

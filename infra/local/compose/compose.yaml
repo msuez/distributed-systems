@@ -1,0 +1,17 @@
+# Data stores for local development and integration tests.
+# Each slice adds only the dependencies it starts using.
+name: distributed-systems
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: auth
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: [/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U auth]
+      interval: 1s
+      timeout: 2s
+      retries: 30

@@ -1,0 +1,5 @@
+packages:
+  - apps/api-gateway
+  - platform/libs/ts/*
+allowBuilds:
+  "@scarf/scarf": false

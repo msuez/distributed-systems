@@ -1,0 +1,11 @@
+commit-msg:
+  jobs:
+    - run: scripts/check-commit-message.sh {1}
+pre-commit:
+  parallel: true
+  jobs:
+    - run: scripts/check-file-length.sh
+    - glob: "*.{ts,tsx,js,json}"
+      run: pnpm exec biome check --no-errors-on-unmatched {staged_files}
+    - glob: "*.go"
+      run: test -z "$(gofmt -l {staged_files})"

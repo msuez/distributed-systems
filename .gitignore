@@ -1,0 +1,39 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Terraform / Terragrunt
+*.tfstate
+*.tfstate.*
+.terraform/
+.terragrunt-cache/
+crash.log
+*.tfplan
+
+# Claude Code machine-specific settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Generated local secrets
+infra/local/secrets/
+
+# Build output
+node_modules/
+dist/
+bin/
+.next/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
