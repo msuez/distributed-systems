@@ -26,10 +26,11 @@ export function createApp(dependencies: Dependencies) {
   app.get(['/healthz', '/readyz'], (_req, res) => {
     res.sendStatus(200);
   });
-  app.use('/docs', docs);
+  const limits = rateLimits(dependencies.rateLimits);
+  app.use('/docs', limits.everything, docs);
   app.use(traceRequests);
   app.use(requestLog(dependencies.logger));
-  app.use(rateLimits(dependencies.rateLimits));
+  app.use(limits.everything, limits.routes);
   app.use(express.json({ limit: '16kb' }));
   app.use(validateRequests());
   app.use('/auth', authRoutes(dependencies));

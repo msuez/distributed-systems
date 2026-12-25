@@ -9,6 +9,8 @@ export interface RateLimits {
   reset: number;
   /** Reads of users, all together. The page that waits for a sign-up asks about once a second. */
   reads: number;
+  /** Everything a client asks for, together, so that no path is free of limits. */
+  total: number;
 }
 
 const windowMs = 60_000;
@@ -36,13 +38,16 @@ export const rateLimits = ({
   recovery = 5,
   reset = 10,
   reads = 300,
+  total = 600,
 }: Partial<RateLimits> = {}) => {
   const read = perMinute(reads);
-  return Router()
+  const everything = perMinute(total);
+  const routes = Router()
     .post('/auth/signin', perMinute(signin))
     .post('/auth/signup', perMinute(signup))
     .post('/auth/recovery', perMinute(recovery))
     .post('/auth/recovery/:rescue_token', perMinute(reset))
     .get('/users', read)
     .get('/users/:id', read);
+  return { everything, routes };
 };

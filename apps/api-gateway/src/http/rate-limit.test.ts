@@ -73,6 +73,17 @@ describe('rate limits', () => {
     await request(app).get('/healthz').expect(200);
   });
 
+  it('limits everything a client asks for together, known or not, but no health check', async () => {
+    const { app, read } = setup({ total: 3 });
+    await read('/nothing').expect(404);
+    await read('/users').expect(200);
+    await request(app).post('/nothing').set('X-Forwarded-For', '203.0.113.7').expect(404);
+    await read('/nothing').expect(429);
+    await read('/docs/').expect(429);
+    await read('/nothing', '203.0.113.8').expect(404);
+    await request(app).get('/readyz').set('X-Forwarded-For', '203.0.113.7').expect(200);
+  });
+
   it('counts each route on its own', async () => {
     const { signin, signup } = setup({ signin: 1, signup: 1 });
     await signin().expect(401);
